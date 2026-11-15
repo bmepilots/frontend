@@ -11,7 +11,48 @@ export interface Exercise {
   hint: string
   circuit: Circuit | null
   constants: Record<string, number>
-  fields: { id: string; label: string; kind: string; unit: string; options: string[] }[]
+  fields: {
+    id: string
+    label: string
+    kind: string
+    unit: string
+    options: string[]
+    points?: number
+  }[]
+  visual?: StudyVisual | null
+}
+export interface StudyChart {
+  title: string
+  xLabel: string
+  yLabel: string
+  kind: 'line' | 'step' | 'bars' | 'curve'
+  points: {
+    x: number
+    y: number | null
+    field: string | null
+    xField: string | null
+    slope: number | null
+  }[]
+}
+export interface StudyVisual {
+  kind: string
+  title: string
+  caption: string
+  values: Record<string, number>
+  samples: number[]
+  charts: StudyChart[]
+}
+export interface MockPaper {
+  id: string
+  title: string
+  description: string
+  exerciseIds: string[]
+}
+export interface Midterm {
+  id: string
+  title: string
+  description: string
+  subject: Subject
 }
 export interface Subject {
   id: string
@@ -19,6 +60,8 @@ export interface Subject {
   version: string
   lessons: { title: string; formula: string; text: string; trap: string }[]
   exercises: Exercise[]
+  papers?: MockPaper[]
+  midterms?: Midterm[]
 }
 export interface Result {
   id: string
@@ -34,6 +77,7 @@ export interface Result {
       correct: boolean
       expected: string
       explanation: string
+      points?: number
     }[]
     steps: string[]
     question: Exercise
@@ -56,6 +100,8 @@ export interface Attempt {
   subjectId: string
   version: string
   mode: 'PRACTICE' | 'MOCK'
+  midtermId?: string
+  paperId?: string
   submissions: { exerciseId: string; answers: Record<string, string> }[]
 }
 export function mockQuestions(exercises: Exercise[]) {

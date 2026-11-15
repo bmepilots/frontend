@@ -5,6 +5,7 @@ import { BookOpen, CircuitBoard, Flag, ArrowRight, Check, RotateCcw } from 'luci
 import { api } from '../../shared/api/client'
 import { ErrorBox, Loading } from '../../shared/ui/primitives'
 import { CircuitDiagram } from './CircuitDiagram'
+import { MechanicsVisual } from './MechanicsVisual'
 import { StudyBreadcrumbs, StudySelection } from './StudySelection'
 import { lessonsFor, midtermsFor, studyUrl, topicDescriptions } from './curriculum'
 import {
@@ -104,7 +105,7 @@ export function StudyPage() {
             id: 'all',
             title: 'Full midterm review',
             description: 'All topics, your saved results and a complete mock exam.',
-            detail: `${midterm.subject.exercises.length} exercises · 3 + 3 mock exam`,
+            detail: `${midterm.subject.exercises.length} exercises · ${midterm.subject.papers?.length ? '4 × 25-point papers' : '3 + 3 mock exam'}`,
             to: studyUrl(subject.id, midterm.id, 'all'),
           },
         ]}
@@ -113,10 +114,11 @@ export function StudyPage() {
   } else {
     content = (
       <StudySubject
-        key={`${subject.id}/${subject.version}/${midterm.id}/${topic}`}
+        key={`${subject.id}/${midterm.subject.version}/${midterm.id}/${topic}`}
         subject={midterm.subject}
         topic={topic}
         midtermTitle={midterm.title}
+        midtermId={midterm.id}
       />
     )
   }
@@ -132,17 +134,27 @@ function StudySubject({
   subject,
   topic,
   midtermTitle,
+  midtermId,
 }: {
   subject: Subject
   topic: string
   midtermTitle: string
+  midtermId: string
 }) {
   const client = useQueryClient()
   const progress = useQuery({
-    queryKey: ['study', 'progress', subject.id],
-    queryFn: () => api<Progress>('/study/progress'),
+    queryKey: ['study', 'progress', subject.id, midtermId],
+    queryFn: () =>
+      api<Progress>(
+        midtermId === '1'
+          ? '/study/progress'
+          : `/study/progress?subjectId=${encodeURIComponent(subject.id)}&midtermId=${encodeURIComponent(midtermId)}`,
+      ),
   })
   const [tab, setTab] = useState('Practice')
+  const [difficulty, setDifficulty] = useState('all')
+  const [paperId, setPaperId] = useState<string | undefined>()
+  const mechanics = midtermId === '2'
   const [queue, setQueue] = useState<Exercise[]>([])
   const [mode, setMode] = useState<'PRACTICE' | 'MOCK'>('PRACTICE')
   const [index, setIndex] = useState(0)
@@ -159,7 +171,8 @@ function StudySubject({
       client.invalidateQueries({ queryKey: ['study', 'progress'] })
     },
   })
-  const start = (exercises: Exercise[], nextMode: 'PRACTICE' | 'MOCK') => {
+  const start = (exercises: Exercise[], nextMode: 'PRACTICE' | 'MOCK', selectedPaper?: string) => {
+    setPaperId(selectedPaper)
     setQueue(exercises)
     setMode(nextMode)
     setIndex(0)
@@ -172,6 +185,8 @@ function StudySubject({
     const body = request ?? {
       requestId: crypto.randomUUID(),
       subjectId: subject.id,
+      midtermId,
+      ...(paperId ? { paperId } : {}),
       version: subject.version,
       mode,
       submissions: queue.map((e) => ({ exerciseId: e.id, answers: answers[e.id] ?? {} })),
@@ -191,11 +206,18 @@ function StudySubject({
     if (current && !result) questionHeading.current?.focus()
   }, [current, result])
   const locked = request !== null
-  const exercises = subject.exercises.filter((e) => topic === 'all' || e.topic === topic)
+  const exercises = subject.exercises.filter(
+    (e) =>
+      (topic === 'all' || e.topic === topic) &&
+      (difficulty === 'all' || e.difficulty === difficulty),
+  )
   const completed = new Map(progress.data?.exercises?.map((e) => [e.exerciseId, e]) ?? [])
   const completedCount = exercises.filter((e) => completed.has(e.id)).length
   const bestPoints = exercises.reduce((sum, e) => sum + (completed.get(e.id)?.bestEarned ?? 0), 0)
-  const availablePoints = exercises.reduce((sum, e) => sum + e.fields.length, 0)
+  const availablePoints = exercises.reduce(
+    (sum, e) => sum + e.fields.reduce((n, f) => n + (f.points ?? 1), 0),
+    0,
+  )
   const resultIndex =
     result?.exercises.length === 1
       ? exercises.findIndex((e) => e.id === result.exercises[0].exerciseId)
@@ -220,8 +242,9 @@ function StudySubject({
           </h1>
           <p>{subject.title}</p>
           <p className="study-hero-note">
-            Build confidence one circuit at a time. Original exercises, clear references and worked
-            solutions.
+            {mechanics
+              ? 'Measure, balance, move. Build your understanding with interactive diagrams and worked solutions.'
+              : 'Build confidence one circuit at a time. Original exercises, clear references and worked solutions.'}
           </p>
         </div>
         <div className="study-hero-stats">
@@ -230,7 +253,8 @@ function StudySubject({
           <span>{topic === 'all' ? 'original exercises' : 'exercises in this topic'}</span>
           <div className="study-small-stats">
             <span>
-              <b>3 + 3</b>reported exam format
+              <b>{mechanics ? '4 × 25' : '3 + 3'}</b>
+              {mechanics ? 'sample paper format' : 'reported exam format'}
             </span>
             <span>
               <b>{progress.data?.total.attempts ?? '—'}</b>your saved attempts
@@ -260,7 +284,7 @@ function StudySubject({
           {tab === 'Learn' && (
             <>
               <div className="study-section-heading">
-                <h2>Your circuit toolkit</h2>
+                <h2>{mechanics ? 'Your mechanics toolkit' : 'Your circuit toolkit'}</h2>
                 <p>Read the law, choose your reference direction, then apply it.</p>
               </div>
               <div className="study-lessons">
@@ -278,15 +302,20 @@ function StudySubject({
               </div>
               <p className="study-caption">
                 Based on the supplied course slides and exam notes. Original explanations and
-                practice problems. Supplementary reference:{' '}
-                <a
-                  href="https://ocw.mit.edu/courses/6-002-circuits-and-electronics-spring-2007/resources/6002_l3/"
-                  target="_blank"
-                  rel="noreferrer"
-                >
-                  MIT OCW: Superposition, Thevenin and Norton
-                </a>
-                .
+                practice problems.{' '}
+                {!mechanics && (
+                  <>
+                    Supplementary reference:{' '}
+                    <a
+                      href="https://ocw.mit.edu/courses/6-002-circuits-and-electronics-spring-2007/resources/6002_l3/"
+                      target="_blank"
+                      rel="noreferrer"
+                    >
+                      MIT OCW: Superposition, Thevenin and Norton
+                    </a>
+                    .
+                  </>
+                )}
               </p>
             </>
           )}
@@ -309,6 +338,21 @@ function StudySubject({
                 Points use your best score per task. Completed means submitted and evaluated,
                 including partial scores and mock exam answers.
               </p>
+              <label className="study-difficulty">
+                Difficulty
+                <select value={difficulty} onChange={(e) => setDifficulty(e.target.value)}>
+                  <option value="all">All levels</option>
+                  {[
+                    ...new Set(
+                      subject.exercises
+                        .filter((e) => topic === 'all' || e.topic === topic)
+                        .map((e) => e.difficulty),
+                    ),
+                  ].map((level) => (
+                    <option key={level}>{level}</option>
+                  ))}
+                </select>
+              </label>
               <div className="study-exercises">
                 {exercises.map((e, i) => (
                   <button
@@ -337,7 +381,8 @@ function StudySubject({
                       </span>
                     )}
                     <span className="study-card-footer">
-                      {e.fields.length} {e.fields.length === 1 ? 'answer' : 'answers'}{' '}
+                      {e.fields.length} {e.fields.length === 1 ? 'answer' : 'answers'} ·{' '}
+                      {e.fields.reduce((n, f) => n + (f.points ?? 1), 0)} points{' '}
                       <ArrowRight size={18} />
                     </span>
                   </button>
@@ -345,7 +390,46 @@ function StudySubject({
               </div>
             </>
           )}
-          {tab === 'Mock exam' && (
+          {tab === 'Mock exam' && mechanics && (
+            <section className="study-mock">
+              <Flag size={32} />
+              <h2>Four tasks. One complete rehearsal.</h2>
+              <p>
+                Each paper follows the supplied sample: measurements and histograms, beam statics,
+                vehicle motion, then springs and work. Four tasks worth 25 points each, 100 points
+                in total.
+              </p>
+              <p>
+                Work through the whole paper before evaluation. Theory choices and numerical diagram
+                values are checked; freehand sketches and written derivations are not graded. The
+                scores are for untimed practice, not an official university marking scheme.
+              </p>
+              <div className="study-paper-grid">
+                {subject.papers?.map((paper) => (
+                  <article className="study-paper-card" key={paper.id}>
+                    <span className="study-kicker">100 POINTS · 4 TASKS</span>
+                    <h3>{paper.title}</h3>
+                    <p>{paper.description}</p>
+                    <button
+                      className="button"
+                      onClick={() =>
+                        start(
+                          paper.exerciseIds.map(
+                            (id) => subject.exercises.find((e) => e.id === id)!,
+                          ),
+                          'MOCK',
+                          paper.id,
+                        )
+                      }
+                    >
+                      Start {paper.title.split(' · ')[0]} <ArrowRight size={16} />
+                    </button>
+                  </article>
+                ))}
+              </div>
+            </section>
+          )}
+          {tab === 'Mock exam' && !mechanics && (
             <section className="study-mock">
               <Flag size={32} />
               <h2>A rehearsal for the real thing</h2>
@@ -386,7 +470,7 @@ function StudySubject({
           <section className="study-history">
             <h2>Your recent attempts</h2>
             <p className="study-caption">
-              Saved practice and mock exams across all topics in this subject.
+              Saved practice and mock exams across all topics in this midterm.
             </p>
             <ErrorBox error={progress.error ?? historyError} />
             {progress.isPending ? (
@@ -462,7 +546,14 @@ function StudySubject({
             {current.title}
           </h2>
           <p className="study-prompt">{current.prompt}</p>
-          <div className={current.circuit ? 'study-solving-grid' : 'study-solving-grid theory'}>
+          <div
+            className={
+              current.circuit || current.visual ? 'study-solving-grid' : 'study-solving-grid theory'
+            }
+          >
+            {current.visual && (
+              <MechanicsVisual exercise={current} answers={answers[current.id] ?? {}} />
+            )}
             {current.circuit && (
               <CircuitDiagram
                 key={current.id}
@@ -479,8 +570,10 @@ function StudySubject({
             >
               <h3>Your answers</h3>
               <p className="study-caption">
-                Numbers use the displayed SI unit. You may also type a unit, e.g. 20 mA or 2.2 kohm.
-                Numerical tolerance: 0.5% or 0.000001 SI units, whichever is larger.
+                Numbers use the displayed unit, which may be a non-SI unit such as mm or km/h. You
+                may include that unit. Simple SI prefixes are accepted (e.g. 20 mA or 2.2 kohm);
+                compound units must match the displayed unit. Numerical tolerance: 0.5% or 0.000001
+                displayed units, whichever is larger.
               </p>
               {current.fields.some((f) => f.kind === 'equation') && (
                 <p className="study-equation-help">
@@ -493,7 +586,10 @@ function StudySubject({
                 <div className="study-answer" key={current.id + f.id}>
                   {f.kind === 'choice' ? (
                     <fieldset disabled={locked}>
-                      <legend>{f.label}</legend>
+                      <legend>
+                        {f.label}
+                        {f.points && f.points > 1 ? ` · ${f.points} points` : ''}
+                      </legend>
                       {f.options.map((option) => (
                         <label className="study-choice" key={option}>
                           <input
@@ -515,6 +611,7 @@ function StudySubject({
                   ) : (
                     <label htmlFor={current.id + f.id}>
                       {f.label}
+                      {f.points && f.points > 1 ? ` · ${f.points} points` : ''}
                       <span className="study-input-unit">
                         <input
                           id={current.id + f.id}
@@ -627,6 +724,13 @@ function StudySubject({
                     superposition={exercise.topic === 'Superposition'}
                   />
                 )}
+                {exercise?.visual && (
+                  <MechanicsVisual
+                    exercise={exercise}
+                    answers={Object.fromEntries(r.fields.map((f) => [f.id, f.expected]))}
+                    solution
+                  />
+                )}
                 {r.fields.map((f) => {
                   const def = exercise?.fields.find((x) => x.id === f.id)
                   return (
@@ -669,7 +773,7 @@ function StudySubject({
               Back to exercises
             </button>
             {queue.length > 0 && (
-              <button className="button" onClick={() => start(queue, mode)}>
+              <button className="button" onClick={() => start(queue, mode, paperId)}>
                 <RotateCcw size={17} />
                 Try again
               </button>

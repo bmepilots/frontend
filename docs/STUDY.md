@@ -58,3 +58,7 @@ Task cards show Completed after an evaluated submission, including partial/zero 
 After a single-task result, Next Task opens the next exercise in the selected topic/catalog order with fresh answers and moves keyboard focus to its heading. It does not wrap or cross topic boundaries; the final task explains that the selection has ended. Mock exams keep their existing question navigation. Task completion is not a claim of full marks.
 
 History uses explicit ISO UTC createdAt, rendered in Europe/Budapest. progress.ts also accepts legacy created_at values (UTC SQL strings or epoch milliseconds) and existing timezone offsets without appending a second Z. Missing/invalid dates display Date unavailable. The backend retains a normalized legacy key for old clients. Tests cover UTC/offset/epoch formats, winter/summer local time, stored badges/points, fresh Next Task answers and the final-task boundary. No new schema or browser persistence is introduced.
+
+## Multiple midterms
+
+Contract 8 supersedes the single-bank limitation above. See [STUDY_MIDTERM_2.md](STUDY_MIDTERM_2.md) for the implemented second bank, independent versions, weighted papers, diagrams, scoped progress and preserved legacy behavior.

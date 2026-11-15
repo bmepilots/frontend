@@ -1,8 +1,8 @@
 import type { Subject } from './types'
 
-// Contract 5 contains the first engineering midterm. Keep navigation metadata here
-// until the backend catalog supports multiple midterms; never invent unavailable content.
+// Contract 8 supplies real midterm banks; keep the legacy first-bank fallback.
 export function midtermsFor(subject: Subject) {
+  if (subject.midterms) return subject.midterms
   return subject.id === 'basics-of-engineering'
     ? [{ id: '1', title: 'First midterm', description: 'Electrical circuits', subject }]
     : []
@@ -17,6 +17,10 @@ export function studyUrl(subject?: string, midterm?: string, topic?: string) {
 }
 
 export const topicDescriptions: Record<string, string> = {
+  Measurements: 'Statistics, histogram areas, measurement error and calibration.',
+  'Statics and beams': 'Resolve forces, balance supports and build internal force diagrams.',
+  'Motion and dynamics': 'Connect motion graphs, forces, rolling and mechanical power.',
+  'Springs and energy': 'Combine springs, calculate work and explore oscillations.',
   Resistance:
     'Reduce series, parallel and bridge networks. Explore different measurement terminals.',
   'Ohm and power': 'Find voltages, currents and power with Ohm law and divider circuits.',
@@ -27,6 +31,14 @@ export const topicDescriptions: Record<string, string> = {
 }
 
 const topicLessons: Record<string, string[]> = {
+  Measurements: ['Mean, spread and error', 'Histograms', 'Propagation and calibration'],
+  'Statics and beams': [
+    'Force and moment balance',
+    'Internal force diagrams',
+    'Stress superposition',
+  ],
+  'Motion and dynamics': ['Motion graphs', 'Dynamics, rolling and power'],
+  'Springs and energy': ['Spring connections and work', 'Oscillations and energy storage'],
   Resistance: ['Equivalent resistance'],
   'Ohm and power': ['Ohm law and references', 'Equivalent resistance'],
   Equations: ['Ohm law and references', 'Kirchhoff current law', 'Kirchhoff voltage law'],
