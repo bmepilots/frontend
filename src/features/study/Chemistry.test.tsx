@@ -9,6 +9,7 @@ import { api } from '../../shared/api/client'
 import { StudyPage } from './StudyPage'
 import { StudyField } from './StudyField'
 import { ChemistryVisual } from './ChemistryVisual'
+import { ChemistryLearn } from './ChemistryLearn'
 import { chemistryMock } from './chemistry'
 import { hasStudyAnswer } from './answer-format'
 import type { Attempt, Exercise, Subject } from './types'
@@ -225,6 +226,47 @@ it('saves an ordered checkpoint and retries exactly the same request after failu
     .mock.calls.filter(([p]) => p === '/study/attempts')
     .map(([, o]) => o?.body)
   expect(bodies[1]).toEqual(bodies[0])
+})
+
+it('embeds numerical tasks, typesets formulas and unlocks source solution steps only after submission', async () => {
+  const lessonSubject: Subject = {
+    ...subject,
+    modules: [
+      {
+        ...subject.modules![0],
+        sections: [
+          {
+            ...subject.modules![0].sections[0],
+            formulaTex: String.raw`Q=\frac{m n F}{M}`,
+            checkId: null,
+            exerciseIds: ['chem-calc-3-one'],
+          },
+        ],
+        practiceIds: ['check'],
+      },
+    ],
+  }
+  const { container } = render(
+    <QueryClientProvider client={new QueryClient()}>
+      <ChemistryLearn subject={lessonSubject} topic="all" />
+    </QueryClientProvider>,
+  )
+  expect(container.querySelector('mfrac')).not.toBeNull()
+  expect(screen.getByRole('textbox', { name: /^Heat/ })).toBeTruthy()
+  const summary = screen.getByText('1. Build the sequence')
+  expect(summary.closest('details')?.open).toBe(false)
+  await userEvent.click(summary)
+  const source = screen.getByRole('region', { name: 'Checkpoint: Build the sequence' })
+  expect(within(source).queryByText('Worked solution')).toBeNull()
+  expect(within(source).queryByText('Settle, then filter, then disinfect.')).toBeNull()
+  for (const step of ['Settle', 'Filter', 'Disinfect'])
+    await userEvent.click(within(source).getByRole('button', { name: step }))
+  await userEvent.click(within(source).getByRole('button', { name: 'Check checkpoint' }))
+  expect(await within(source).findByText('Settle, then filter, then disinfect.')).toBeTruthy()
+  expect(within(source).getByRole('heading', { name: 'Worked solution' })).toBeTruthy()
+  const body = vi.mocked(api).mock.calls.find(([p]) => p === '/study/attempts')![1]!.body as Attempt
+  expect(body.submissions).toHaveLength(1)
+  expect(body.submissions[0].exerciseId).toBe('check')
 })
 
 it('runs a 20-question theory mock plus a calculation without exposing hints', async () => {

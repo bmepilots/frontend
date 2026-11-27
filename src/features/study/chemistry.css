@@ -92,6 +92,49 @@
   line-height: 1.6;
   overflow-wrap: anywhere;
 }
+.study-math.display {
+  display: block;
+  overflow-x: auto;
+  padding: 0.3rem 0;
+  max-width: 100%;
+}
+.study-math.display .katex-display {
+  margin: 0.4rem 0;
+  text-align: left;
+}
+.study-math:not(.display) {
+  display: inline-block;
+  max-width: 100%;
+  overflow-x: auto;
+  vertical-align: middle;
+  padding: 0.15rem 0;
+}
+.study-math-fallback {
+  font-family: ui-monospace, monospace;
+  overflow-wrap: anywhere;
+}
+.chem-source-practice {
+  padding: clamp(1rem, 4vw, 2rem);
+  background: #f2f5ec;
+}
+.chem-source-task {
+  margin: 1rem 0;
+  border: 1px solid #c5d5c7;
+  border-radius: 12px;
+  background: #fffefb;
+}
+.chem-source-task > summary,
+.chem-worked > summary {
+  padding: 1rem;
+  cursor: pointer;
+  font-weight: 600;
+}
+.chem-source-task > div {
+  padding: 0 1rem 1rem;
+}
+.chem-source-task .chem-checkpoint {
+  margin: 0;
+}
 .chem-visual {
   margin: 1.5rem 0;
 }

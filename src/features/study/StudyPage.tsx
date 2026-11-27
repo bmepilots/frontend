@@ -7,6 +7,7 @@ import { ErrorBox, Loading } from '../../shared/ui/primitives'
 import { CircuitDiagram } from './CircuitDiagram'
 import { MechanicsVisual } from './MechanicsVisual'
 import { ChemistryVisual } from './ChemistryVisual'
+import { MathText } from './MathText'
 import { ChemistryLearn } from './ChemistryLearn'
 import { chemistryMock } from './chemistry'
 import { StudyField } from './StudyField'
@@ -658,7 +659,9 @@ function StudySubject({
           <h2 ref={questionHeading} tabIndex={-1}>
             {current.title}
           </h2>
-          <p className="study-prompt">{current.prompt}</p>
+          <p className="study-prompt">
+            <MathText>{current.prompt}</MathText>
+          </p>
           <div
             className={
               current.circuit || current.visual ? 'study-solving-grid' : 'study-solving-grid theory'
@@ -794,7 +797,11 @@ function StudySubject({
                     {r.earned}/{r.possible}
                   </span>
                 </h3>
-                {exercise && <p>{exercise.prompt}</p>}
+                {exercise && (
+                  <p>
+                    <MathText>{exercise.prompt}</MathText>
+                  </p>
+                )}
                 {exercise?.circuit && (
                   <CircuitDiagram
                     circuit={exercise.circuit}
@@ -831,7 +838,9 @@ function StudySubject({
                           {def?.unit && ` ${def.unit}`}
                         </code>
                       </p>
-                      <p>{f.explanation}</p>
+                      <p>
+                        <MathText>{f.explanation}</MathText>
+                      </p>
                     </div>
                   )
                 })}
@@ -839,7 +848,9 @@ function StudySubject({
                   <h4>Worked solution</h4>
                   <ol>
                     {r.steps.map((step, i) => (
-                      <li key={i}>{step}</li>
+                      <li key={i}>
+                        <MathText>{step}</MathText>
+                      </li>
                     ))}
                   </ol>
                 </div>

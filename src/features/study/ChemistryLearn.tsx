@@ -5,6 +5,7 @@ import { ErrorBox } from '../../shared/ui/primitives'
 import { ChemistryVisual } from './ChemistryVisual'
 import { StudyField } from './StudyField'
 import { displayStudyAnswer } from './answer-format'
+import { Formula, MathText } from './MathText'
 import type { Attempt, Exercise, LearningModule, Progress, Result, Subject } from './types'
 
 function Recall({ prompt, model }: { prompt: string; model: string }) {
@@ -33,7 +34,9 @@ function Recall({ prompt, model }: { prompt: string; model: string }) {
       </button>
       {revealed && (
         <div className="chem-model" role="status">
-          <p>{model}</p>
+          <p>
+            <MathText>{model}</MathText>
+          </p>
           <p className="study-caption">
             Self-check: did you explain the cause as well as the outcome? This written reflection is
             not automatically graded or saved.
@@ -58,7 +61,9 @@ function Checkpoint({ exercise, subject }: { exercise: Exercise; subject: Subjec
     <section className="chem-checkpoint" aria-label={`Checkpoint: ${exercise.title}`}>
       <span className="study-kicker">RETRIEVE · CHECK · CORRECT</span>
       <h4>{exercise.title}</h4>
-      <p>{exercise.prompt}</p>
+      <p>
+        <MathText>{exercise.prompt}</MathText>
+      </p>
       {exercise.visual && <ChemistryVisual kind={exercise.visual.kind.replace('chem-', '')} />}
       <form
         onSubmit={(event) => {
@@ -140,9 +145,21 @@ function Checkpoint({ exercise, subject }: { exercise: Exercise; subject: Subjec
                   f.expected,
                 )}
               </p>
-              <p>{f.explanation}</p>
+              <p>
+                <MathText>{f.explanation}</MathText>
+              </p>
             </div>
           ))}
+          <div className="study-worked">
+            <h4>Worked solution</h4>
+            <ol>
+              {save.data.exercises[0].steps.map((step, i) => (
+                <li key={i}>
+                  <MathText>{step}</MathText>
+                </li>
+              ))}
+            </ol>
+          </div>
           <button
             className="button secondary"
             onClick={() => {
@@ -168,8 +185,34 @@ function ModuleReader({
   subject: Subject
   progress?: Progress
 }) {
-  const ids = module.sections.flatMap((s) => (s.checkId ? [s.checkId] : []))
+  const ids = [
+    ...module.sections.flatMap((s) => [
+      ...(s.checkId ? [s.checkId] : []),
+      ...(s.exerciseIds ?? []),
+    ]),
+    ...(module.practiceIds ?? []),
+  ]
   const completed = ids.filter((id) => progress?.exercises.some((e) => e.exerciseId === id)).length
+  function checkpoint(id: string) {
+    const exercise = subject.exercises.find((e) => e.id === id)
+    if (!exercise)
+      return (
+        <p role="status" key={id}>
+          This exercise is unavailable. Refresh the lesson to load the latest content.
+        </p>
+      )
+    const saved = progress?.exercises.find((e) => e.exerciseId === id)
+    return (
+      <div key={id}>
+        {saved && (
+          <p className="study-caption">
+            Completed · Best score: {saved.bestEarned}/{saved.possible}
+          </p>
+        )}
+        <Checkpoint subject={subject} exercise={exercise} />
+      </div>
+    )
+  }
   return (
     <article className="chem-reader">
       <header>
@@ -180,8 +223,8 @@ function ModuleReader({
         <p>{module.overview}</p>
         <p className="study-caption">{module.source}</p>
         <p>
-          {completed}/{ids.length} checkpoints submitted · Reading time includes reflection and
-          checks; go at your own pace.
+          {completed}/{ids.length} checkpoints submitted · About ten minutes for the core review;
+          allow extra time for calculations and feedback.
         </p>
       </header>
       <nav className="chem-section-nav" aria-label="Lesson sections">
@@ -202,33 +245,60 @@ function ModuleReader({
           </span>
           <h3>{section.title}</h3>
           {section.paragraphs.map((p) => (
-            <p key={p}>{p}</p>
+            <p key={p}>
+              <MathText>{p}</MathText>
+            </p>
           ))}
-          {section.formula && <div className="chem-formula">{section.formula}</div>}
+          {section.formula && (
+            <div className="chem-formula">
+              {section.formulaTex ? <Formula tex={section.formulaTex} display /> : section.formula}
+            </div>
+          )}
           {section.diagram && <ChemistryVisual kind={section.diagram} interactive />}
           <Recall prompt={section.recall} model={section.modelAnswer} />
-          {section.checkId && (
-            <Checkpoint
-              subject={subject}
-              exercise={subject.exercises.find((e) => e.id === section.checkId)!}
-            />
-          )}
+          {section.checkId && checkpoint(section.checkId)}
+          {(section.exerciseIds ?? []).map(checkpoint)}
         </section>
       ))}
-      <section className="chem-worked">
+      {!!module.practiceIds?.length && (
+        <section className="chem-source-practice">
+          <span className="study-kicker">LECTURE CALCULATIONS · SOLVE, THEN REVIEW</span>
+          <h3>Put the lecture into practice</h3>
+          <p>
+            Open a task, work out your answer, then submit to unlock the worked solution. Each task
+            states its source and assumptions. Where a lecture has no numerical example, the task is
+            labelled as an original extension.
+          </p>
+          {module.practiceIds.map((id, i) => (
+            <details key={id} className="chem-source-task">
+              <summary>
+                {i + 1}. {subject.exercises.find((e) => e.id === id)?.title ?? 'Lecture exercise'}
+                {progress?.exercises.some((e) => e.exerciseId === id) ? ' · Completed' : ''}
+              </summary>
+              {checkpoint(id)}
+            </details>
+          ))}
+        </section>
+      )}
+      <details className="chem-worked">
+        <summary>Optional guided example</summary>
         <span className="study-kicker">WORKED EXAMPLE · THEN TRY A NEW ONE</span>
         <h3>Follow the reasoning</h3>
-        <p>{module.worked.prompt}</p>
+        <p>
+          <MathText>{module.worked.prompt}</MathText>
+        </p>
         <ol>
           {module.worked.walkthrough.map((s) => (
-            <li key={s}>{s}</li>
+            <li key={s}>
+              <MathText>{s}</MathText>
+            </li>
           ))}
         </ol>
         <p className="study-caption">
           Use Practice for a new numerical problem. Foundation and extension examples are labelled;
           mock calculations follow the calculation families found in the supplied decks.
         </p>
-      </section>
+      </details>
       <section className="chem-takeaways">
         <h3>Close the notes. Can you reconstruct these?</h3>
         <ul>

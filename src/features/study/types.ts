@@ -75,6 +75,8 @@ export interface LearningModule {
     title: string
     paragraphs: string[]
     formula: string
+    formulaTex?: string | null
+    exerciseIds?: string[] | null
     diagram: string | null
     recall: string
     modelAnswer: string
@@ -82,6 +84,7 @@ export interface LearningModule {
   }[]
   worked: { prompt: string; walkthrough: string[] }
   takeaways: string[]
+  practiceIds?: string[] | null
 }
 export interface Result {
   id: string

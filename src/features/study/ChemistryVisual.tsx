@@ -1,4 +1,5 @@
 import { useId, useState } from 'react'
+import { ChemistryCalculationVisual } from './ChemistryCalculationVisual'
 
 const flows: Record<string, [string, string, string, string]> = {
   systems: ['Open', 'Matter + energy', 'Closed', 'Energy only'],
@@ -39,6 +40,8 @@ export function ChemistryVisual({
   const [halves, setHalves] = useState(2)
   const [catalyst, setCatalyst] = useState(true)
   const [bpr, setBpr] = useState(5)
+  if (['gas-pressure', 'boiler', 'excess-air', 'equilibrium', 'pipe', 'coal-wash'].includes(kind))
+    return <ChemistryCalculationVisual kind={kind} />
   const title =
     kind === 'cell'
       ? 'Zinc–copper galvanic cell'
