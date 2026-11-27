@@ -26,7 +26,7 @@ export function StudyField({
             Select all that apply. One point only when the complete set is correct.
           </p>
         )}
-        {f.options.map((option) => (
+        {f.options.map((option, index) => (
           <label className="study-choice" key={option}>
             <input
               type={f.kind === 'multi' ? 'checkbox' : 'radio'}
@@ -44,7 +44,12 @@ export function StudyField({
                 )
               }
             />
-            <span>{option}</span>
+            <span>
+              {f.kind === 'choice' && f.options.length === 4 && (
+                <b aria-hidden="true">{'ABCD'[index]}. </b>
+              )}
+              {option}
+            </span>
           </label>
         ))}
       </fieldset>

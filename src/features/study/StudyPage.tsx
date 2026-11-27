@@ -220,6 +220,7 @@ function StudySubject({
   const locked = request !== null
   const exercises = subject.exercises.filter(
     (e) =>
+      (tab !== 'ABCD practice' || e.id.startsWith('chem-abcd-')) &&
       (topic === 'all' || e.topic === topic) &&
       (difficulty === 'all' || e.difficulty === difficulty),
   )
@@ -282,13 +283,17 @@ function StudySubject({
             {[
               ['Learn', BookOpen],
               ['Practice', CircuitBoard],
+              ...(chemistry ? [['ABCD practice', BookOpen]] : []),
               ['Mock exam', Flag],
             ].map(([name, Icon]) => (
               <button
                 key={name as string}
                 className={tab === name ? 'active' : ''}
                 aria-pressed={tab === name}
-                onClick={() => setTab(name as string)}
+                onClick={() => {
+                  setTab(name as string)
+                  setDifficulty('all')
+                }}
               >
                 <Icon size={18} />
                 {name as string}
@@ -336,12 +341,21 @@ function StudySubject({
               </p>
             </>
           )}
-          {tab === 'Practice' && (
+          {(tab === 'Practice' || tab === 'ABCD practice') && (
             <>
               <div className="study-section-heading">
                 <div>
-                  <h2>Pick a challenge</h2>
-                  <p>Work at your own pace. Every answer comes with a reason.</p>
+                  <h2>{tab === 'ABCD practice' ? 'ABCD question set' : 'Pick a challenge'}</h2>
+                  <p>
+                    {tab === 'ABCD practice'
+                      ? 'Intermediate questions with four options and one best answer. Check each answer, read the explanation, then use Next Task to continue. Choose Full midterm review to access all 60 questions.'
+                      : 'Work at your own pace. Every answer comes with a reason.'}
+                  </p>
+                  {tab === 'ABCD practice' && exercises.length > 0 && (
+                    <button className="button" onClick={() => start([exercises[0]], 'PRACTICE')}>
+                      Start ABCD practice
+                    </button>
+                  )}
                 </div>
               </div>
               <p className="study-progress-summary" role="status">

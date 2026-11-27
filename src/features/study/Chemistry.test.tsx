@@ -143,6 +143,39 @@ function mount(topic = 'all') {
   )
 }
 
+it('keeps ABCD practice separate and continues within its set after evaluation', async () => {
+  const additions = [1, 2].map((n) => ({
+    ...base,
+    id: `chem-abcd-1-${n}`,
+    title: `ABCD scenario ${n}`,
+    fields: [
+      {
+        id: 'answer',
+        label: 'Choose a cause',
+        kind: 'choice',
+        unit: '',
+        options: ['Cause one', 'Cause two', 'Cause three', 'Cause four'],
+      },
+    ],
+  }))
+  subject.exercises.push(...additions)
+  try {
+    mount()
+    await userEvent.click(await screen.findByRole('button', { name: 'ABCD practice' }))
+    expect(screen.getByText('0/2 tasks completed · 0/2 points collected')).toBeTruthy()
+    expect(screen.queryByRole('heading', { name: 'Calculate the heat' })).toBeNull()
+    await userEvent.click(screen.getByRole('button', { name: 'Start ABCD practice' }))
+    expect(screen.getAllByRole('radio')).toHaveLength(4)
+    await userEvent.click(screen.getByRole('radio', { name: 'Cause one' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Check answers' }))
+    await screen.findByText('ATTEMPT SAVED')
+    await userEvent.click(screen.getByRole('button', { name: /Next Task/i }))
+    expect(screen.getByRole('heading', { name: 'ABCD scenario 2' })).toBeTruthy()
+  } finally {
+    subject.exercises.splice(-2)
+  }
+})
+
 it('creates both mock sizes with all 12 topics, unique questions and one eligible final calculation', () => {
   for (let i = 0; i < 30; i++)
     for (const count of [15, 20] as const) {
