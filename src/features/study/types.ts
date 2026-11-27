@@ -62,6 +62,26 @@ export interface Subject {
   exercises: Exercise[]
   papers?: MockPaper[]
   midterms?: Midterm[]
+  modules?: LearningModule[]
+  mockCalculationIds?: string[]
+}
+export interface LearningModule {
+  id: string
+  title: string
+  minutes: number
+  source: string
+  overview: string
+  sections: {
+    title: string
+    paragraphs: string[]
+    formula: string
+    diagram: string | null
+    recall: string
+    modelAnswer: string
+    checkId: string | null
+  }[]
+  worked: { prompt: string; walkthrough: string[] }
+  takeaways: string[]
 }
 export interface Result {
   id: string
@@ -85,7 +105,13 @@ export interface Result {
 }
 export interface Progress {
   total: { attempts: number; earned: number; possible: number }
-  exercises: { exerciseId: string; attempts: number; bestEarned: number; possible: number }[]
+  exercises: {
+    exerciseId: string
+    attempts: number
+    bestEarned: number
+    possible: number
+    lastAttemptAt?: string
+  }[]
   recent: {
     id: string
     mode: string

@@ -6,6 +6,12 @@ import { api } from '../../shared/api/client'
 import { ErrorBox, Loading } from '../../shared/ui/primitives'
 import { CircuitDiagram } from './CircuitDiagram'
 import { MechanicsVisual } from './MechanicsVisual'
+import { ChemistryVisual } from './ChemistryVisual'
+import { ChemistryLearn } from './ChemistryLearn'
+import { chemistryMock } from './chemistry'
+import { StudyField } from './StudyField'
+import { displayStudyAnswer, hasStudyAnswer } from './answer-format'
+import './chemistry.css'
 import { StudyBreadcrumbs, StudySelection } from './StudySelection'
 import { lessonsFor, midtermsFor, studyUrl, topicDescriptions } from './curriculum'
 import {
@@ -97,15 +103,18 @@ export function StudyPage() {
           ...topics.map((t) => ({
             id: t,
             title: t,
-            description: topicDescriptions[t] ?? 'Explore the practice material for this topic.',
-            detail: `${midterm.subject.exercises.filter((e) => e.topic === t).length} exercises`,
+            description:
+              midterm.subject.modules?.find((m) => m.title === t)?.overview ??
+              topicDescriptions[t] ??
+              'Explore the practice material for this topic.',
+            detail: `${midterm.subject.modules?.length ? '10-minute lesson · ' : ''}${midterm.subject.exercises.filter((e) => e.topic === t).length} exercises`,
             to: studyUrl(subject.id, midterm.id, t),
           })),
           {
             id: 'all',
             title: 'Full midterm review',
             description: 'All topics, your saved results and a complete mock exam.',
-            detail: `${midterm.subject.exercises.length} exercises · ${midterm.subject.papers?.length ? '4 × 25-point papers' : '3 + 3 mock exam'}`,
+            detail: `${midterm.subject.exercises.length} exercises · ${subject.id === 'chemistry' ? '15 or 20 + 1 mock exam' : midterm.subject.papers?.length ? '4 × 25-point papers' : '3 + 3 mock exam'}`,
             to: studyUrl(subject.id, midterm.id, 'all'),
           },
         ]}
@@ -146,15 +155,18 @@ function StudySubject({
     queryKey: ['study', 'progress', subject.id, midtermId],
     queryFn: () =>
       api<Progress>(
-        midtermId === '1'
+        midtermId === '1' && subject.id === 'basics-of-engineering'
           ? '/study/progress'
           : `/study/progress?subjectId=${encodeURIComponent(subject.id)}&midtermId=${encodeURIComponent(midtermId)}`,
       ),
   })
-  const [tab, setTab] = useState('Practice')
+  const chemistry = subject.id === 'chemistry'
+  const [tab, setTab] = useState(chemistry ? 'Learn' : 'Practice')
+  const [theoryCount, setTheoryCount] = useState<15 | 20>(15)
+  const [mockError, setMockError] = useState<unknown>(null)
   const [difficulty, setDifficulty] = useState('all')
   const [paperId, setPaperId] = useState<string | undefined>()
-  const mechanics = midtermId === '2'
+  const mechanics = subject.id === 'basics-of-engineering' && midtermId === '2'
   const [queue, setQueue] = useState<Exercise[]>([])
   const [mode, setMode] = useState<'PRACTICE' | 'MOCK'>('PRACTICE')
   const [index, setIndex] = useState(0)
@@ -224,7 +236,7 @@ function StudySubject({
       : -1
   const nextExercise = resultIndex >= 0 ? exercises[resultIndex + 1] : undefined
   const answered = queue.reduce(
-    (n, e) => n + e.fields.filter((f) => answers[e.id]?.[f.id]?.trim()).length,
+    (n, e) => n + e.fields.filter((f) => hasStudyAnswer(f, answers[e.id]?.[f.id])).length,
     0,
   )
   const totalFields = queue.reduce((n, e) => n + e.fields.length, 0)
@@ -242,9 +254,11 @@ function StudySubject({
           </h1>
           <p>{subject.title}</p>
           <p className="study-hero-note">
-            {mechanics
-              ? 'Measure, balance, move. Build your understanding with interactive diagrams and worked solutions.'
-              : 'Build confidence one circuit at a time. Original exercises, clear references and worked solutions.'}
+            {chemistry
+              ? 'From particles to propulsion. Read, retrieve, explain and calculate.'
+              : mechanics
+                ? 'Measure, balance, move. Build your understanding with interactive diagrams and worked solutions.'
+                : 'Build confidence one circuit at a time. Original exercises, clear references and worked solutions.'}
           </p>
         </div>
         <div className="study-hero-stats">
@@ -253,7 +267,7 @@ function StudySubject({
           <span>{topic === 'all' ? 'original exercises' : 'exercises in this topic'}</span>
           <div className="study-small-stats">
             <span>
-              <b>{mechanics ? '4 × 25' : '3 + 3'}</b>
+              <b>{chemistry ? '15/20 + 1' : mechanics ? '4 × 25' : '3 + 3'}</b>
               {mechanics ? 'sample paper format' : 'reported exam format'}
             </span>
             <span>
@@ -281,7 +295,10 @@ function StudySubject({
               </button>
             ))}
           </nav>
-          {tab === 'Learn' && (
+          {tab === 'Learn' && chemistry && (
+            <ChemistryLearn subject={subject} topic={topic} progress={progress.data} />
+          )}
+          {tab === 'Learn' && !chemistry && (
             <>
               <div className="study-section-heading">
                 <h2>{mechanics ? 'Your mechanics toolkit' : 'Your circuit toolkit'}</h2>
@@ -338,6 +355,43 @@ function StudySubject({
                 Points use your best score per task. Completed means submitted and evaluated,
                 including partial scores and mock exam answers.
               </p>
+              {chemistry &&
+                progress.data &&
+                (() => {
+                  const due = exercises.filter((e) => {
+                    const saved = completed.get(e.id)
+                    return (
+                      saved?.lastAttemptAt &&
+                      Date.now() - Date.parse(saved.lastAttemptAt) >= 3 * 86400000
+                    )
+                  })
+                  const revisit = exercises.filter((e) => {
+                    const saved = completed.get(e.id)
+                    return saved && saved.bestEarned < saved.possible
+                  })
+                  const next = revisit[0] ?? due[0]
+                  return (
+                    <div className="chem-review">
+                      <b>Review from memory</b>
+                      <p>
+                        {revisit.length} tasks still below full best score · {due.length} tasks last
+                        practised at least 3 days ago.
+                      </p>
+                      <p className="study-caption">
+                        The 3-day prompt is a simple study aid, not a personalised forgetting model.
+                        Best scores do not prove long-term retention.
+                      </p>
+                      {next && (
+                        <button
+                          className="button secondary"
+                          onClick={() => start([next], 'PRACTICE')}
+                        >
+                          Review {next.title}
+                        </button>
+                      )}
+                    </div>
+                  )
+                })()}
               <label className="study-difficulty">
                 Difficulty
                 <select value={difficulty} onChange={(e) => setDifficulty(e.target.value)}>
@@ -390,6 +444,51 @@ function StudySubject({
               </div>
             </>
           )}
+          {tab === 'Mock exam' && chemistry && (
+            <section className="study-mock">
+              <Flag size={32} />
+              <h2>Think it through. Then submit.</h2>
+              <p>
+                Choose 15 or 20 single-choice theory questions, followed by one multi-step numerical
+                calculation. Every lecture appears in the theory section. The calculation is
+                selected from 20 problems based on calculation families in the supplied slides.
+              </p>
+              <p>
+                No answers or hints are shown until you finish. Enter intermediate results and final
+                values in the displayed units. Each answer field earns one practice point; this is
+                an untimed, unofficial rehearsal. The lecturer has not supplied a sample paper or
+                confirmed the marking scheme.
+              </p>
+              <fieldset className="chem-mock-count">
+                <legend>Theory question count</legend>
+                {([15, 20] as const).map((n) => (
+                  <label key={n}>
+                    <input
+                      type="radio"
+                      name="theory-count"
+                      checked={theoryCount === n}
+                      onChange={() => setTheoryCount(n)}
+                    />
+                    {n} theory + 1 calculation
+                  </label>
+                ))}
+              </fieldset>
+              <ErrorBox error={mockError} />
+              <button
+                className="button"
+                onClick={() => {
+                  try {
+                    setMockError(null)
+                    start(chemistryMock(subject, theoryCount), 'MOCK')
+                  } catch (error) {
+                    setMockError(error)
+                  }
+                }}
+              >
+                Start chemistry mock exam <ArrowRight size={18} />
+              </button>
+            </section>
+          )}
           {tab === 'Mock exam' && mechanics && (
             <section className="study-mock">
               <Flag size={32} />
@@ -429,7 +528,7 @@ function StudySubject({
               </div>
             </section>
           )}
-          {tab === 'Mock exam' && !mechanics && (
+          {tab === 'Mock exam' && !mechanics && !chemistry && (
             <section className="study-mock">
               <Flag size={32} />
               <h2>A rehearsal for the real thing</h2>
@@ -529,7 +628,7 @@ function StudySubject({
                 >
                   {i + 1}
                   <span>
-                    {e.fields.every((f) => answers[e.id]?.[f.id]?.trim()) ? (
+                    {e.fields.every((f) => hasStudyAnswer(f, answers[e.id]?.[f.id])) ? (
                       <Check size={12} />
                     ) : (
                       ''
@@ -551,9 +650,12 @@ function StudySubject({
               current.circuit || current.visual ? 'study-solving-grid' : 'study-solving-grid theory'
             }
           >
-            {current.visual && (
-              <MechanicsVisual exercise={current} answers={answers[current.id] ?? {}} />
-            )}
+            {current.visual &&
+              (current.visual.kind.startsWith('chem-') ? (
+                <ChemistryVisual kind={current.visual.kind.replace('chem-', '')} />
+              ) : (
+                <MechanicsVisual exercise={current} answers={answers[current.id] ?? {}} />
+              ))}
             {current.circuit && (
               <CircuitDiagram
                 key={current.id}
@@ -583,58 +685,19 @@ function StudySubject({
                 </p>
               )}
               {current.fields.map((f) => (
-                <div className="study-answer" key={current.id + f.id}>
-                  {f.kind === 'choice' ? (
-                    <fieldset disabled={locked}>
-                      <legend>
-                        {f.label}
-                        {f.points && f.points > 1 ? ` · ${f.points} points` : ''}
-                      </legend>
-                      {f.options.map((option) => (
-                        <label className="study-choice" key={option}>
-                          <input
-                            type="radio"
-                            name={current.id + f.id}
-                            value={option}
-                            checked={answers[current.id]?.[f.id] === option}
-                            onChange={() =>
-                              setAnswers({
-                                ...answers,
-                                [current.id]: { ...answers[current.id], [f.id]: option },
-                              })
-                            }
-                          />
-                          <span>{option}</span>
-                        </label>
-                      ))}
-                    </fieldset>
-                  ) : (
-                    <label htmlFor={current.id + f.id}>
-                      {f.label}
-                      {f.points && f.points > 1 ? ` · ${f.points} points` : ''}
-                      <span className="study-input-unit">
-                        <input
-                          id={current.id + f.id}
-                          type="text"
-                          autoComplete="off"
-                          maxLength={256}
-                          disabled={locked}
-                          value={answers[current.id]?.[f.id] ?? ''}
-                          onChange={(e) =>
-                            setAnswers({
-                              ...answers,
-                              [current.id]: { ...answers[current.id], [f.id]: e.target.value },
-                            })
-                          }
-                          placeholder={
-                            f.kind === 'equation' ? 'Enter an equation' : 'Enter a value'
-                          }
-                        />
-                        {f.unit && <span>{f.unit === 'ohm' ? 'Ω' : f.unit}</span>}
-                      </span>
-                    </label>
-                  )}
-                </div>
+                <StudyField
+                  key={current.id + f.id}
+                  field={f}
+                  id={current.id + f.id}
+                  value={answers[current.id]?.[f.id] ?? ''}
+                  disabled={locked}
+                  onChange={(value) =>
+                    setAnswers({
+                      ...answers,
+                      [current.id]: { ...answers[current.id], [f.id]: value },
+                    })
+                  }
+                />
               ))}
               {mode === 'PRACTICE' && (
                 <details className="study-hint">
@@ -724,13 +787,16 @@ function StudySubject({
                     superposition={exercise.topic === 'Superposition'}
                   />
                 )}
-                {exercise?.visual && (
-                  <MechanicsVisual
-                    exercise={exercise}
-                    answers={Object.fromEntries(r.fields.map((f) => [f.id, f.expected]))}
-                    solution
-                  />
-                )}
+                {exercise?.visual &&
+                  (exercise.visual.kind.startsWith('chem-') ? (
+                    <ChemistryVisual kind={exercise.visual.kind.replace('chem-', '')} />
+                  ) : (
+                    <MechanicsVisual
+                      exercise={exercise}
+                      answers={Object.fromEntries(r.fields.map((f) => [f.id, f.expected]))}
+                      solution
+                    />
+                  ))}
                 {r.fields.map((f) => {
                   const def = exercise?.fields.find((x) => x.id === f.id)
                   return (
@@ -747,9 +813,7 @@ function StudySubject({
                       <p>
                         Expected:{' '}
                         <code>
-                          {def?.kind === 'numeric'
-                            ? Number(Number(f.expected).toPrecision(7))
-                            : f.expected}
+                          {displayStudyAnswer(def, f.expected)}
                           {def?.unit && ` ${def.unit}`}
                         </code>
                       </p>
