@@ -29,6 +29,21 @@
 }
 .retake button {
   cursor: pointer;
+  min-height: 42px;
+  padding: 0.65rem 1rem;
+  border: 1px solid #cbd9dc;
+  border-radius: 0.6rem;
+  background: #fff;
+  color: #203149;
+  font-weight: 600;
+}
+.retake button:hover:not(:disabled) {
+  border-color: #0f766e;
+  background: #edf8f5;
+}
+.retake button.button {
+  background: #0f766e;
+  color: #fff;
 }
 .retake button:disabled {
   cursor: wait;
@@ -149,6 +164,8 @@
 }
 .retake-choices label {
   display: flex;
+  flex-direction: row;
+  margin-bottom: 0;
   align-items: flex-start;
   gap: 0.8rem;
   padding: 1rem;
@@ -162,7 +179,10 @@
   box-shadow: inset 4px 0 #0f766e;
 }
 .retake-choices input {
-  width: auto;
+  width: 18px;
+  height: 18px;
+  padding: 0;
+  accent-color: #0f766e;
   flex: none;
   margin-top: 0.3rem;
 }
