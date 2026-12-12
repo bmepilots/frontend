@@ -76,4 +76,4 @@ feedback, notes/navigation/failure retention, bookmarks/review, complete ordered
 mock submission with blanks, completion/date/Next Task and interactive bank/load.
 Lint and build passed. Standalone SVG previews were inspected and125 authored TeX
 expressions rendered under strict KaTeX. No browser-driven QA was performed.
-Production rollout evidence belongs in STATUS after observation, not before.
+Released and verified on 2026-12-12 at 13:43:33 Europe/Budapest. See the Aviation release entry in [STATUS.md](STATUS.md) for CI, running revisions, backup and public bundle verification.
