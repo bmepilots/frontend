@@ -10,6 +10,7 @@ import { ChemistryVisual } from './ChemistryVisual'
 import { MathText } from './MathText'
 import { ChemistryLearn } from './ChemistryLearn'
 import { ChemistryRetake } from './ChemistryRetake'
+import { AviationStudy } from './AviationStudy'
 import { chemistryMock } from './chemistry'
 import { StudyField } from './StudyField'
 import { displayStudyAnswer, hasStudyAnswer } from './answer-format'
@@ -97,6 +98,8 @@ export function StudyPage() {
     )
   } else if (subject.id === 'chemistry' && midterm.id === '2') {
     content = <ChemistryRetake key={midterm.subject.version} subject={midterm.subject} />
+  } else if (subject.id === 'basics-of-aviation-and-meteorology') {
+    content = <AviationStudy key={midterm.subject.version} subject={midterm.subject} />
   } else if (!topic) {
     content = (
       <StudySelection

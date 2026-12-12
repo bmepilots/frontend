@@ -92,6 +92,13 @@ export interface LearningModule {
     recall: string
     modelAnswer: string
     checkId: string | null
+    check?: {
+      kind: string
+      prompt: string
+      options: string[]
+      answer: string
+      explanation: string
+    } | null
   }[]
   worked: { prompt: string; walkthrough: string[] }
   takeaways: string[]

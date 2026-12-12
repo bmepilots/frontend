@@ -21,3 +21,5 @@ Read `README.md`, `docs/ARCHITECTURE.md`, and `docs/STATUS.md` before edits. Upd
 Chemistry contract 11 includes typed math and embedded/source exercise links. Maintain explicit TeX, safe KaTeX options and gated worked steps; see docs/STUDY_CHEMISTRY_REFRESH.md.
 
 Exception authorized 2026-12-12: Chemistry retake preparation (subject chemistry, midterm 2) has English and Hungarian UI/content. Keep the existing shell and other modules English; documentation stays English. See docs/STUDY_CHEMISTRY_RETAKE.md. API contract 12 adds bilingual retake metadata and signed grading results.
+
+Aviation requires contract13 (backend1–13/V14). Consult docs/STUDY_AVIATION.md. Preserve original question/choice order, stable reading page IDs, safe typed math, private figures and draft retention on save failure. The earlier contract12 description above remains historical context.

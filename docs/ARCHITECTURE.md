@@ -130,3 +130,7 @@ Chemistry module metadata now links inline exerciseIds and end-of-lesson practic
 ## Chemistry retake preparation (2026-12-12)
 
 Chemistry midterm 2 adds bilingual English/Hungarian preparation, 39 observed and 26 new MCQs, 10 calculations and five 13+2 mock papers. Theory uses +2/−1/0 scoring; existing banks/progress are preserved. See [retake architecture and evidence](STUDY_CHEMISTRY_RETAKE.md). API contract 12; no database migration.
+
+## Aviation reader and exam preparation
+
+AviationStudy composes a one-page reader with private server state and an exact-source exam runner. AviationDiagram supplies labelled SVG models and protected original figures. Book checks are formative; original tasks use server grading, idempotent submission and existing progress. State conflicts retain drafts; no credentials or private notes enter localStorage. See [STUDY_AVIATION.md](STUDY_AVIATION.md). Contract13 requires backend1–13/V14.

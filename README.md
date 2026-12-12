@@ -112,3 +112,7 @@ Chemistry Learn now displays locally bundled KaTeX formulas with accessible Math
 ## Chemistry retake preparation (2026-12-12)
 
 Chemistry midterm 2 adds bilingual English/Hungarian preparation, 39 observed and 26 new MCQs, 10 calculations and five 13+2 mock papers. Theory uses +2/−1/0 scoring; existing banks/progress are preserved. See [retake architecture and evidence](docs/STUDY_CHEMISTRY_RETAKE.md). API contract 12; no database migration.
+
+## Aviation reading room
+
+Exam prep → Basics of Aviation & Meteorology → Course preparation opens a 96-page visual textbook and 120 original source exercises. Includes saved notes, bookmarks, review dates and four exact source papers. Requires API contract13; see [Aviation guide](docs/STUDY_AVIATION.md).
