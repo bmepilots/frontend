@@ -1,0 +1,252 @@
+.retake {
+  --retake-accent: #14b8a6;
+  max-width: 1150px;
+  margin: auto;
+}
+.retake-hero {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1.5rem;
+  justify-content: space-between;
+  padding: 2rem;
+  border-radius: 1.2rem;
+  background: linear-gradient(125deg, #102b40, #114d52);
+  color: #f0fdfa;
+}
+.retake-hero h1 {
+  margin: 0.3rem 0;
+  font-size: clamp(1.7rem, 4vw, 2.7rem);
+  color: inherit;
+}
+.retake-hero p {
+  color: inherit;
+  max-width: 65ch;
+}
+.retake-languages {
+  align-self: flex-start;
+  display: flex;
+  gap: 0.3rem;
+}
+.retake button {
+  cursor: pointer;
+}
+.retake button:disabled {
+  cursor: wait;
+}
+.retake button[aria-pressed='true'] {
+  background: #0f766e;
+  color: white;
+  border-color: #14b8a6;
+}
+.retake-stats {
+  width: 100%;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2.5rem;
+  border-top: 1px solid #ffffff30;
+  padding-top: 1rem;
+}
+.retake-stats span {
+  display: grid;
+  gap: 0.3rem;
+  font-size: 0.85rem;
+}
+.retake-stats b {
+  font-size: 1.7rem;
+}
+.retake-tabs,
+.retake-actions,
+.retake-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.7rem;
+  margin: 1.5rem 0;
+}
+.retake-filters label {
+  display: grid;
+  gap: 0.4rem;
+  flex: 1;
+  min-width: 180px;
+}
+.retake-notice {
+  padding: 1rem;
+  border-left: 4px solid var(--retake-accent);
+  background: var(--surface, #fff);
+  border-radius: 0.4rem;
+}
+.retake-guides {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr));
+  gap: 1rem;
+  margin: 1rem 0;
+}
+.retake-guides article,
+.retake-results article,
+.retake-session {
+  border: 1px solid var(--border, #d8e2e8);
+  border-radius: 1rem;
+  background: var(--surface, #fff);
+  padding: 1.4rem;
+}
+.retake-guides p,
+.retake-results p,
+.retake-session p,
+.retake-results li {
+  line-height: 1.7;
+}
+.retake-guides h2 {
+  font-size: 1.2rem;
+}
+.retake-number {
+  color: #0f766e;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+}
+.retake-task-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr));
+  gap: 0.75rem;
+}
+.retake-task-list button {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.65rem;
+  padding: 1rem;
+  text-align: left;
+  height: 100%;
+}
+.retake-task-list strong {
+  font-size: 1rem;
+}
+.retake-badge {
+  font-size: 0.78rem;
+  opacity: 0.85;
+  overflow-wrap: anywhere;
+}
+.retake-prompt {
+  font-size: 1.12rem;
+  max-width: 80ch;
+}
+.retake-session {
+  margin-top: 1.5rem;
+}
+.retake-session fieldset {
+  border: 1px solid var(--border, #d8e2e8);
+  border-radius: 0.7rem;
+  margin: 1rem 0;
+  padding: 1rem;
+  min-width: 0;
+}
+.retake-session legend {
+  padding: 0 0.4rem;
+  font-weight: 600;
+}
+.retake-choices {
+  display: grid;
+  gap: 0.65rem;
+  margin-bottom: 1rem;
+}
+.retake-choices label {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.8rem;
+  padding: 1rem;
+  border: 1px solid var(--border, #d8e2e8);
+  border-radius: 0.7rem;
+  cursor: pointer;
+  line-height: 1.5;
+}
+.retake-choices label.selected {
+  border-color: #0f766e;
+  box-shadow: inset 4px 0 #0f766e;
+}
+.retake-choices input {
+  width: auto;
+  flex: none;
+  margin-top: 0.3rem;
+}
+.retake-numeric {
+  display: grid;
+  gap: 0.6rem;
+  max-width: 460px;
+}
+.retake-feedback {
+  margin: 1rem 0;
+  padding: 1rem;
+  border-left: 4px solid #b45309;
+  background: var(--surface-soft, #f8fafc);
+}
+.retake-feedback.correct {
+  border-color: #0f766e;
+}
+.retake-results article {
+  margin: 1rem 0;
+}
+.retake-results li {
+  margin: 0.7rem 0;
+}
+.retake-visual {
+  margin: 1rem 0;
+  padding: 1rem;
+  border-radius: 0.8rem;
+  background: var(--surface-soft, #f0f7f7);
+}
+.retake-visual figcaption {
+  font-weight: 600;
+  margin-bottom: 1rem;
+}
+.retake-flow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
+  list-style: none;
+  padding: 0;
+  counter-reset: step;
+}
+.retake-flow li {
+  flex: 1;
+  min-width: 150px;
+  padding: 0.8rem;
+  border: 1px solid #0f766e;
+  border-radius: 0.6rem;
+}
+.retake-flow li::before {
+  counter-increment: step;
+  content: counter(step) ' → ';
+  color: #0f766e;
+  font-weight: 700;
+}
+.retake-decay {
+  display: flex;
+  gap: clamp(1rem, 5vw, 3rem);
+  justify-content: center;
+  align-items: flex-end;
+}
+.retake-decay > div {
+  display: grid;
+  text-align: center;
+  gap: 0.4rem;
+}
+.retake-bar {
+  min-width: 45px;
+  background: linear-gradient(#14b8a6, #0f766e);
+  border-radius: 0.3rem 0.3rem 0 0;
+}
+.retake .study-math.display {
+  max-width: 100%;
+  overflow-x: auto;
+}
+@media (max-width: 600px) {
+  .retake-hero,
+  .retake-session,
+  .retake-results article {
+    padding: 1rem;
+  }
+  .retake-stats {
+    gap: 1rem;
+  }
+  .retake-tabs button {
+    flex: 1 1 40%;
+  }
+}

@@ -20,6 +20,14 @@ export interface Exercise {
     points?: number
   }[]
   visual?: StudyVisual | null
+  source?: { origin: 'observed' | 'original' | 'reconstructed'; reference: string } | null
+  hu?: {
+    title: string
+    topic: string
+    prompt: string
+    hint: string
+    fields: { id: string; label: string; options: string[] }[]
+  } | null
 }
 export interface StudyChart {
   title: string
@@ -47,6 +55,8 @@ export interface MockPaper {
   title: string
   description: string
   exerciseIds: string[]
+  titleHu?: string
+  descriptionHu?: string
 }
 export interface Midterm {
   id: string
@@ -64,6 +74,7 @@ export interface Subject {
   midterms?: Midterm[]
   modules?: LearningModule[]
   mockCalculationIds?: string[]
+  retakeGuide?: { title: string; titleHu: string; text: string; textHu: string; formula: string }[]
 }
 export interface LearningModule {
   id: string
@@ -101,9 +112,12 @@ export interface Result {
       expected: string
       explanation: string
       points?: number
+      explanationHu?: string | null
+      awarded?: number
     }[]
     steps: string[]
     question: Exercise
+    stepsHu?: string[] | null
   }[]
 }
 export interface Progress {

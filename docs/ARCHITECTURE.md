@@ -126,3 +126,7 @@ Contract10 coordinates availability of the new content and frontend tab; no API 
 ## Chemistry slide refresh — 2026-11-28
 
 Chemistry module metadata now links inline exerciseIds and end-of-lesson practiceIds. ChemistryLearn reuses its retry-safe Checkpoint flow and shows returned solution steps only after grading. MathText parses explicit authored math delimiters and Formula renders bounded, untrusted KaTeX HTML+MathML; ordinary text stays React-escaped. ChemistryCalculationVisual owns six new conceptual SVGs. See [refresh architecture and QA](STUDY_CHEMISTRY_REFRESH.md).
+
+## Chemistry retake preparation (2026-12-12)
+
+Chemistry midterm 2 adds bilingual English/Hungarian preparation, 39 observed and 26 new MCQs, 10 calculations and five 13+2 mock papers. Theory uses +2/−1/0 scoring; existing banks/progress are preserved. See [retake architecture and evidence](STUDY_CHEMISTRY_RETAKE.md). API contract 12; no database migration.

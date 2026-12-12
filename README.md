@@ -108,3 +108,7 @@ Contract10 coordinates availability of the new content and frontend tab; no API 
 ## Chemistry slide refresh — 2026-11-28
 
 Chemistry Learn now displays locally bundled KaTeX formulas with accessible MathML, numerical/ABCD checks during reading, and expandable lecture calculation cards with worked steps after evaluation. Six new SVGs explain calculation setups. About ten minutes covers core reading; allow extra time for calculations. See [Chemistry refresh guide](docs/STUDY_CHEMISTRY_REFRESH.md). Requires backend contract 11; no new service.
+
+## Chemistry retake preparation (2026-12-12)
+
+Chemistry midterm 2 adds bilingual English/Hungarian preparation, 39 observed and 26 new MCQs, 10 calculations and five 13+2 mock papers. Theory uses +2/−1/0 scoring; existing banks/progress are preserved. See [retake architecture and evidence](docs/STUDY_CHEMISTRY_RETAKE.md). API contract 12; no database migration.
