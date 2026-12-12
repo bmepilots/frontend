@@ -245,3 +245,5 @@ Implemented separate Chemistry midterm 2 with 75 bilingual tasks and five 40-poi
 
 Final local checks: frontend production build passed after correcting test-only TypeScript options; frontend 104 tests and lint passed; backend Maven verify 72 tests passed; all 53 retake formulas validated. Generator rerun is byte-identical. No local or public browser was used. No database migration or production data edit.
 Retake stylesheet review explicitly overrides the app-wide bare-button and column-label defaults: bordered 42px controls, horizontal radio choices and fixed-size radio inputs. This is a presentation-only follow-up; behavior tests are unchanged.
+
+Hover states preserve the active/primary background and white-text contrast; only the border changes.

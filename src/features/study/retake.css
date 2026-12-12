@@ -39,7 +39,6 @@
 }
 .retake button:hover:not(:disabled) {
   border-color: #0f766e;
-  background: #edf8f5;
 }
 .retake button.button {
   background: #0f766e;
