@@ -82,6 +82,86 @@
   flex: 1;
   min-width: 180px;
 }
+.retake-filters select {
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  min-height: 44px;
+  text-overflow: ellipsis;
+}
+.retake-collection {
+  margin-block: 1.8rem;
+}
+.retake-reference label {
+  display: grid;
+  gap: 0.4rem;
+  max-width: 32rem;
+}
+.retake-reference input {
+  width: 100%;
+  min-width: 0;
+  min-height: 44px;
+}
+.retake-equation-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 430px), 1fr));
+  gap: 1rem;
+  margin: 1rem 0;
+}
+.retake-equation-grid article,
+.retake-formula {
+  min-width: 0;
+  background: var(--surface, #fff);
+  border: 1px solid var(--border, #d8e2e8);
+  border-radius: 0.8rem;
+  padding: 1rem;
+}
+.retake-equation-grid h3 {
+  margin: 0;
+  font-size: 1.1rem;
+}
+.retake-equations p {
+  font-size: 0.94rem;
+  line-height: 1.6;
+}
+.retake-formula {
+  border-left: 4px solid #0f766e;
+}
+.retake-equations .study-math.display {
+  display: block;
+  background: #edf8f7;
+  color: #123f45;
+  margin: 0.75rem 0;
+  padding: 0.65rem;
+  border-radius: 0.5rem;
+  font-size: clamp(0.82rem, 2vw, 1rem);
+}
+.retake-formula summary,
+.retake-reference summary {
+  cursor: pointer;
+  font-weight: 650;
+  color: #0f766e;
+}
+.retake-reference details button {
+  display: block;
+  text-align: left;
+  width: 100%;
+  margin-top: 0.6rem;
+}
+.retake-collection h3 {
+  margin: 0 0 0.8rem;
+}
+.retake-collection .retake-task-list button {
+  border-top: 3px solid #0f766e;
+}
+.retake-collection .retake-task-list button > span:last-child {
+  margin-top: auto;
+  font-size: 0.85rem;
+}
+.retake .study-math {
+  max-width: 100%;
+  overflow-x: auto;
+}
 .retake-notice {
   padding: 1rem;
   border-left: 4px solid var(--retake-accent);

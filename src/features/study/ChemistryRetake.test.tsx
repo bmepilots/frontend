@@ -5,6 +5,8 @@ import userEvent from '@testing-library/user-event'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { api } from '../../shared/api/client'
 import { ChemistryRetake } from './ChemistryRetake'
+import { formulaBook } from './retake-formula-data'
+import katex from 'katex'
 import { retakeAnswer, retakeDate } from './retake'
 import type { Attempt, Exercise, Subject } from './types'
 
@@ -119,15 +121,114 @@ beforeEach(() => {
     })
 })
 afterEach(cleanup)
-function show() {
+it('typesets every reference formula in both languages under the production limits', () => {
+  for (const hu of [true, false]) {
+    for (const item of Object.values(formulaBook(hu))) {
+      for (const tex of item.equations) {
+        expect(
+          katex.renderToString(tex, {
+            displayMode: true,
+            strict: 'error',
+            trust: false,
+            maxExpand: 200,
+            maxSize: 20,
+          }),
+        ).toContain('<math')
+      }
+    }
+  }
+})
+
+it('links the formula sheet to practice and hides formulas in unsubmitted mocks', async () => {
+  const user = userEvent.setup()
+  const lime: Exercise = {
+    ...task,
+    id: 'lime',
+    title: 'Quicklime',
+    fields: [{ id: 'dose', label: 'Dose', kind: 'numeric', unit: 'g/m³', options: [], points: 2 }],
+    visual: { kind: 'lime', title: 'Dose', caption: '', values: {}, samples: [], charts: [] },
+  }
+  show({
+    ...subject,
+    exercises: [lime],
+    papers: [{ ...subject.papers![0], exerciseIds: ['lime'] }],
+  })
+  await user.click(screen.getByRole('button', { name: 'Formula sheet' }))
+  await user.type(screen.getByRole('searchbox'), 'mész')
+  expect(screen.getByRole('heading', { name: 'Lime dose and purity' })).toBeTruthy()
+  await user.click(screen.getByText(/Related exercises/))
+  await user.click(screen.getByRole('button', { name: /Quicklime/ }))
+  const details = screen.getByText(/Formula and units/).closest('details')!
+  expect(details.open).toBe(false)
+  await user.click(screen.getByText(/Formula and units/))
+  expect(details.querySelector('math')).toBeTruthy()
+  const confirm = vi.spyOn(window, 'confirm').mockReturnValue(true)
+  await user.click(screen.getByRole('button', { name: 'Exit attempt' }))
+  confirm.mockRestore()
+  await user.click(screen.getByRole('button', { name: 'Mock exams' }))
+  await user.click(screen.getByRole('button', { name: 'Start paper' }))
+  expect(screen.queryByText(/Formula and units/)).toBeNull()
+  expect(screen.queryByText('Reasoning map')).toBeNull()
+})
+function show(bank = subject, calculationsFirst = false) {
   render(
     <QueryClientProvider
       client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
     >
-      <ChemistryRetake subject={subject} />
+      <ChemistryRetake
+        subject={bank}
+        initialSection={calculationsFirst ? 'calculations' : 'guide'}
+      />
     </QueryClientProvider>,
   )
 }
+
+it('opens calculation practice, filters lecture tasks and preserves a signed answer across languages', async () => {
+  const user = userEvent.setup()
+  const numerical: Exercise = {
+    ...task,
+    id: 'enthalpy',
+    title: 'Reaction enthalpy',
+    topic: 'Calculations',
+    source: { origin: 'lecture', reference: 'L3 · 25' },
+    fields: [
+      { id: 'energy', kind: 'numeric', unit: 'kJ/mol', label: 'Enthalpy', points: 6, options: [] },
+    ],
+    hu: {
+      ...task.hu!,
+      title: 'Reakcióentalpia',
+      fields: [{ id: 'energy', label: 'Entalpia', options: [] }],
+    },
+  }
+  show(
+    {
+      ...subject,
+      exercises: [
+        task,
+        numerical,
+        {
+          ...numerical,
+          id: 'extra',
+          title: 'Extra',
+          source: { origin: 'extension', reference: 'L1' },
+        },
+      ],
+    },
+    true,
+  )
+  expect(screen.queryByRole('button', { name: /Metallic bonding/ })).toBeNull()
+  await user.selectOptions(screen.getByRole('combobox'), 'lecture')
+  expect(screen.queryByRole('button', { name: /Extra practice/ })).toBeNull()
+  await user.click(screen.getByRole('button', { name: /Reaction enthalpy/ }))
+  await user.type(screen.getByRole('textbox'), '-91,0')
+  await user.click(screen.getByRole('button', { name: 'Magyar' }))
+  expect(screen.getByRole<HTMLInputElement>('textbox', { name: /Entalpia/ }).value).toBe('-91,0')
+  await user.click(screen.getByRole('button', { name: 'Beadás és kiértékelés' }))
+  await screen.findByRole('button', { name: 'Következő feladat' })
+  expect(posted[0].submissions).toEqual([{ exerciseId: 'enthalpy', answers: { energy: '-91,0' } }])
+  await user.click(screen.getByRole('button', { name: 'Következő feladat' }))
+  expect(screen.getByRole('heading', { name: 'Reakcióentalpia' })).toBeTruthy()
+})
 
 it('keeps canonical answers across language switches, saves in retake scope and advances after grading', async () => {
   const user = userEvent.setup()

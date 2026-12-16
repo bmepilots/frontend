@@ -23,3 +23,5 @@ Chemistry contract 11 includes typed math and embedded/source exercise links. Ma
 Exception authorized 2026-12-12: Chemistry retake preparation (subject chemistry, midterm 2) has English and Hungarian UI/content. Keep the existing shell and other modules English; documentation stays English. See docs/STUDY_CHEMISTRY_RETAKE.md. API contract 12 adds bilingual retake metadata and signed grading results.
 
 Aviation requires contract13 (backend1–13/V14). Consult docs/STUDY_AVIATION.md. Preserve original question/choice order, stable reading page IDs, safe typed math, private figures and draft retention on save failure. The earlier contract12 description above remains historical context.
+
+Chemistry retake calculations require contract 14. Consult docs/STUDY_CHEMISTRY_RETAKE.md. Preserve released task IDs, the unchanged grading version, bilingual fields, the distinction between reconstructed and observed problems, and the visibility rules for formulas during mocks.

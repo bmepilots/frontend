@@ -134,3 +134,7 @@ Chemistry midterm 2 adds bilingual English/Hungarian preparation, 39 observed an
 ## Aviation reader and exam preparation
 
 AviationStudy composes a one-page reader with private server state and an exact-source exam runner. AviationDiagram supplies labelled SVG models and protected original figures. Book checks are formative; original tasks use server grading, idempotent submission and existing progress. State conflicts retain drafts; no credentials or private notes enter localStorage. See [STUDY_AVIATION.md](STUDY_AVIATION.md). Contract13 requires backend1–13/V14.
+
+## Chemistry retake calculations (2026-12-16)
+
+Chemistry midterm 2 now has 103 tasks including 38 calculations and six 40-point papers. Open [Calculations](https://bmepilots2026.com/study?subject=chemistry&midterm=2&section=calculations) or the [Formula sheet](https://bmepilots2026.com/study?subject=chemistry&midterm=2&section=formulas). EN/HU applies within the retake. Contract 14 coordinates the catalog and interface. No schema migration. See [retake guide](STUDY_CHEMISTRY_RETAKE.md).

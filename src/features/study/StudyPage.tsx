@@ -97,7 +97,19 @@ export function StudyPage() {
       />
     )
   } else if (subject.id === 'chemistry' && midterm.id === '2') {
-    content = <ChemistryRetake key={midterm.subject.version} subject={midterm.subject} />
+    content = (
+      <ChemistryRetake
+        key={midterm.subject.version}
+        subject={midterm.subject}
+        initialSection={
+          params.get('section') === 'formulas'
+            ? 'formulas'
+            : params.get('section') === 'calculations'
+              ? 'calculations'
+              : 'guide'
+        }
+      />
+    )
   } else if (subject.id === 'basics-of-aviation-and-meteorology') {
     content = <AviationStudy key={midterm.subject.version} subject={midterm.subject} />
   } else if (!topic) {

@@ -20,7 +20,10 @@ export interface Exercise {
     points?: number
   }[]
   visual?: StudyVisual | null
-  source?: { origin: 'observed' | 'original' | 'reconstructed'; reference: string } | null
+  source?: {
+    origin: 'observed' | 'original' | 'reconstructed' | 'lecture' | 'extension'
+    reference: string
+  } | null
   hu?: {
     title: string
     topic: string

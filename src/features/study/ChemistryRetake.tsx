@@ -2,14 +2,24 @@ import { useEffect, useRef, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { api } from '../../shared/api/client'
 import { MathText, Formula } from './MathText'
+import { FormulaSheet, TaskFormula } from './RetakeFormulas'
 import { retakeAnswer, retakeDate } from './retake'
 import type { Attempt, Exercise, Progress, Result, Subject } from './types'
 import './retake.css'
 
-export function ChemistryRetake({ subject }: { subject: Subject }) {
+export function ChemistryRetake({
+  subject,
+  initialSection = 'guide',
+}: {
+  subject: Subject
+  initialSection?: 'guide' | 'calculations' | 'formulas'
+}) {
   const [hu, setHu] = useState(false)
   const t = (en: string, magyar: string) => (hu ? magyar : en)
-  const [tab, setTab] = useState<'guide' | 'practice' | 'mock' | 'history'>('guide')
+  const [tab, setTab] = useState<
+    'guide' | 'practice' | 'calculations' | 'formulas' | 'mock' | 'history'
+  >(initialSection)
+  const [collection, setCollection] = useState('all')
   const [topic, setTopic] = useState('all')
   const [origin, setOrigin] = useState('all')
   const [queue, setQueue] = useState<Exercise[]>([])
@@ -34,10 +44,42 @@ export function ChemistryRetake({ subject }: { subject: Subject }) {
       void client.invalidateQueries({ queryKey: ['study', 'progress', 'chemistry', '2'] })
     },
   })
-  const filtered = subject.exercises.filter(
-    (e) =>
-      (topic === 'all' || e.topic === topic) && (origin === 'all' || e.source?.origin === origin),
-  )
+  const focusIds = new Set(subject.papers?.find((p) => p.id === 'retake-f')?.exerciseIds.slice(-2))
+  const groups = [
+    {
+      key: 'focus',
+      label: t(
+        'Water treatment, Gibbs energy and Hess’s law',
+        'Vízlágyítás, Gibbs-szabadenergia és Hess-törvény',
+      ),
+    },
+    { key: 'lecture', label: t('Lecture examples', 'Előadások példái') },
+    {
+      key: 'extension',
+      label: t('Supplementary lecture practice', 'Kiegészítő diasoros gyakorlás'),
+    },
+    { key: 'other', label: t('Earlier exam practice', 'Korábbi ZH-gyakorlás') },
+  ]
+  const calculations = subject.exercises.filter((e) => e.fields[0]?.kind === 'numeric')
+  function groupOf(e: Exercise) {
+    if (focusIds.has(e.id) || e.id === 'chem-retake-methanol-h') return 'focus'
+    if (e.source?.origin === 'lecture' || e.source?.origin === 'extension') return e.source.origin
+    return 'other'
+  }
+  const sections = groups
+    .map((g) => ({ ...g, items: calculations.filter((e) => groupOf(e) === g.key) }))
+    .filter((g) => g.items.length)
+  const visibleSections = sections.filter((g) => collection === 'all' || g.key === collection)
+  const filtered =
+    tab === 'formulas'
+      ? calculations
+      : tab === 'calculations'
+        ? visibleSections.flatMap((g) => g.items)
+        : subject.exercises.filter(
+            (e) =>
+              (topic === 'all' || e.topic === topic) &&
+              (origin === 'all' || e.source?.origin === origin),
+          )
   const current = queue[index]
   useEffect(() => {
     if (current || result) heading.current?.focus()
@@ -84,12 +126,40 @@ export function ChemistryRetake({ subject }: { subject: Subject }) {
     }
   }
   const sourceLabel = (value?: string) =>
-    value === 'observed'
-      ? t('From a past paper', 'Korábbi ZH-ból')
-      : value === 'reconstructed'
-        ? t('Recalled family · new data', 'Felidézett típus · új adatok')
-        : t('New question', 'Új feladat')
+    value === 'lecture'
+      ? t('Lecture example', 'Diapélda')
+      : value === 'extension'
+        ? t('Extra practice', 'Kiegészítő példa')
+        : value === 'observed'
+          ? t('From a past paper', 'Korábbi ZH-ból')
+          : value === 'reconstructed'
+            ? t('Recalled family · new data', 'Felidézett típus · új adatok')
+            : t('New question', 'Új feladat')
   const title = (e: Exercise) => (hu ? (e.hu?.title ?? e.title) : e.title)
+  function taskList(items: Exercise[]) {
+    return (
+      <div className="retake-task-list">
+        {items.map((e) => {
+          const p = progress.data?.exercises.find((x) => x.exerciseId === e.id)
+          const reference = e.source?.reference
+          return (
+            <button type="button" key={e.id} onClick={() => start([e])}>
+              <span className="retake-badge">
+                {sourceLabel(e.source?.origin)}
+                {reference?.startsWith('L') && ` · ${reference}`}
+              </span>
+              <strong>{title(e)}</strong>
+              <span>
+                {p
+                  ? `${t('Completed', 'Elkészült')} · ${t('Best', 'Legjobb')}: ${p.bestEarned}/${p.possible}`
+                  : t('Not completed', 'Még nincs kész')}
+              </span>
+            </button>
+          )
+        })}
+      </div>
+    )
+  }
   const active = !!current && !result
   return (
     <section className="retake" lang={hu ? 'hu' : 'en'}>
@@ -122,31 +192,36 @@ export function ChemistryRetake({ subject }: { subject: Subject }) {
             {t('Points · 45 minutes', 'Pont · 45 perc')}
           </span>
           <span>
-            <b>75</b>
-            {t('Practice tasks · 5 papers', 'Gyakorlófeladat · 5 próbaZH')}
+            <b>{subject.exercises.length}</b>
+            {t('Practice tasks', 'Gyakorlófeladat')} · {subject.papers?.length ?? 0}{' '}
+            {t('mock exams', 'próbaZH')}
           </span>
         </div>
       </header>
       {!active && !result && (
         <>
           <nav className="retake-tabs" aria-label={t('Retake sections', 'Felkészülési részek')}>
-            {(['guide', 'practice', 'mock', 'history'] as const).map((value, i) => (
-              <button
-                type="button"
-                key={value}
-                aria-pressed={tab === value}
-                onClick={() => setTab(value)}
-              >
-                {
-                  [
-                    t('Patterns & revision', 'Minták és ismétlés'),
-                    t('Practice', 'Gyakorlás'),
-                    t('Mock exams', 'PróbaZH-k'),
-                    t('My results', 'Eredményeim'),
-                  ][i]
-                }
-              </button>
-            ))}
+            {(['guide', 'practice', 'calculations', 'formulas', 'mock', 'history'] as const).map(
+              (value, i) => (
+                <button
+                  type="button"
+                  key={value}
+                  aria-pressed={tab === value}
+                  onClick={() => setTab(value)}
+                >
+                  {
+                    [
+                      t('Patterns & revision', 'Minták és ismétlés'),
+                      t('Practice', 'Gyakorlás'),
+                      t('Calculations', 'Számolások'),
+                      t('Formula sheet', 'Képletgyűjtemény'),
+                      t('Mock exams', 'PróbaZH-k'),
+                      t('My results', 'Eredményeim'),
+                    ][i]
+                  }
+                </button>
+              ),
+            )}
           </nav>
           {tab === 'guide' && (
             <>
@@ -170,6 +245,45 @@ export function ChemistryRetake({ subject }: { subject: Subject }) {
               <button type="button" className="button" onClick={() => setTab('practice')}>
                 {t('Start practicing', 'Kezdj gyakorolni')}
               </button>
+            </>
+          )}
+          {tab === 'formulas' && (
+            <FormulaSheet tasks={calculations} hu={hu} start={(e) => start([e])} />
+          )}
+          {tab === 'calculations' && (
+            <>
+              <h2>
+                {t('Calculations', 'Számolások')} · {calculations.length}
+              </h2>
+              <p>
+                {t(
+                  'Start with the two photo-based tasks, then compare ΔG° and ΔH° for the same reaction. L and the numbers identify the lecture and slide. (I) marks an earlier edition. Enter answers in the displayed units within 0.5%.',
+                  'Kezdd a fotó alapján készült két feladattal, majd hasonlítsd össze ugyanarra a reakcióra a ΔG° és ΔH° értékét. Az L utáni szám az előadást, a következő a diát jelöli. Az (I) a korábbi változatot jelenti. A megadott egységben számolj, a tűrés 0,5%.',
+                )}
+              </p>
+              <div className="retake-filters">
+                <label>
+                  {t('Collection', 'Feladatcsoport')}
+                  <select
+                    value={collection}
+                    onChange={(event) => setCollection(event.target.value)}
+                  >
+                    <option value="all">{t('All calculations', 'Minden számolás')}</option>
+                    {sections.map((g) => (
+                      <option value={g.key} key={g.key}>
+                        {g.label} ({g.items.length})
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              </div>
+              <ProgressStatus />
+              {visibleSections.map((g) => (
+                <section key={g.key} className="retake-collection">
+                  <h3>{g.label}</h3>
+                  {taskList(g.items)}
+                </section>
+              ))}
             </>
           )}
           {tab === 'practice' && (
@@ -196,7 +310,7 @@ export function ChemistryRetake({ subject }: { subject: Subject }) {
                   {t('Source', 'Eredet')}
                   <select value={origin} onChange={(e) => setOrigin(e.target.value)}>
                     <option value="all">{t('All sources', 'Minden eredet')}</option>
-                    {['observed', 'original', 'reconstructed'].map((x) => (
+                    {['observed', 'original', 'reconstructed', 'lecture', 'extension'].map((x) => (
                       <option key={x} value={x}>
                         {sourceLabel(x)}
                       </option>
@@ -205,22 +319,7 @@ export function ChemistryRetake({ subject }: { subject: Subject }) {
                 </label>
               </div>
               <ProgressStatus />
-              <div className="retake-task-list">
-                {filtered.map((e) => {
-                  const p = progress.data?.exercises.find((x) => x.exerciseId === e.id)
-                  return (
-                    <button type="button" key={e.id} onClick={() => start([e])}>
-                      <span className="retake-badge">{sourceLabel(e.source?.origin)}</span>
-                      <strong>{title(e)}</strong>
-                      <span>
-                        {p
-                          ? `${t('Completed', 'Elkészült')} · ${t('Best', 'Legjobb')}: ${p.bestEarned}/${p.possible}`
-                          : t('Not completed', 'Még nincs kész')}
-                      </span>
-                    </button>
-                  )
-                })}
-              </div>
+              {taskList(filtered)}
               {!filtered.length && (
                 <p>{t('No tasks match these filters.', 'Nincs a szűrőknek megfelelő feladat.')}</p>
               )}
@@ -320,6 +419,7 @@ export function ChemistryRetake({ subject }: { subject: Subject }) {
           <p className="retake-prompt">
             <MathText>{hu ? (current.hu?.prompt ?? current.prompt) : current.prompt}</MathText>
           </p>
+          {!paperId && <TaskFormula task={current} hu={hu} />}
           {!paperId && current.visual && <RetakeVisual kind={current.visual.kind} hu={hu} />}
           {current.fields.map((f) => {
             const local = hu ? current.hu?.fields.find((x) => x.id === f.id) : undefined
@@ -502,6 +602,7 @@ export function ChemistryRetake({ subject }: { subject: Subject }) {
               ))}
               {r.question.fields[0]?.kind !== 'choice' && (
                 <>
+                  <TaskFormula task={r.question} hu={hu} />
                   <RetakeVisual kind={r.question.visual?.kind ?? ''} hu={hu} />
                   <h4>{t('Worked solution', 'Levezetés')}</h4>
                   <ol>
@@ -574,8 +675,105 @@ function RetakeVisual({ kind, hu }: { kind: string; hu: boolean }) {
         <Formula tex="A/A_0=2^{-t/T_{1/2}}" display />
       </figure>
     )
+  const methods: Record<string, string[]> = {
+    lime: [
+      t('Sum the lime demands in mmol/L', 'Mészigények összege mmol/l-ben'),
+      t('Multiply by 56 for g/m³', 'Szorozz 56-tal a g/m³ értékhez'),
+      t(
+        'Scale by volume, then correct for purity if given',
+        'Szorozz a térfogattal, majd ha kell, korrigálj a tisztasággal',
+      ),
+    ],
+    hardness: [
+      t('Identify Ca²⁺ and Mg²⁺ salts', 'Keresd a Ca²⁺- és Mg²⁺-sókat'),
+      t('Convert mg/L to mmol/L', 'Válts mg/l-ről mmol/l-re'),
+      t('Express both as CaO and add', 'Mindkettőt váltsd CaO-ra és add össze'),
+    ],
+    formation: [
+      t('Match ΔG° or ΔH° and phase', 'Válaszd ki a ΔG° vagy ΔH° adatot és a halmazállapotot'),
+      t('Multiply by each coefficient', 'Szorozz az együtthatókkal'),
+      t('Products minus reactants', 'Termékek mínusz kiindulási anyagok'),
+    ],
+    hess: [
+      t('Align the reactions', 'Állítsd irányba a reakciókat'),
+      t('Reverse reaction → reverse sign', 'Fordított reakció → fordított előjel'),
+      t('Cancel common species and add ΔH', 'Ejtsd ki a közös anyagokat, add össze a ΔH értékeket'),
+    ],
+    amount: [
+      t('Sample mass', 'Mintatömeg'),
+      'n = m / M',
+      t('Count oxygen atoms per molecule', 'Számold meg az oxigénatomokat molekulánként'),
+    ],
+    ratio: [
+      t('Cement mass', 'Cementtömeg'),
+      t('Target water + extra water', 'Tervezett és hozzáadott víz'),
+      t('Divide by cement mass', 'Ossz a cement tömegével'),
+    ],
+    kinetics: [
+      t('Remaining fraction', 'Megmaradt hányad'),
+      t('Take the natural logarithm', 'Vegyél természetes logaritmust'),
+      t('Divide by −k and check time units', 'Ossz −k-val és ellenőrizd az időegységet'),
+    ],
+    ice: [
+      t('Initial concentrations', 'Kezdeti koncentrációk'),
+      t('Changes of −x and +2x', 'Változások −x és +2x'),
+      t('Substitute into Kc', 'Helyettesíts be a Kc kifejezésébe'),
+    ],
+    lhv: [
+      t('Water formed + initial moisture', 'Keletkező víz és eredeti nedvesség'),
+      t('Vaporisation heat', 'Párolgáshő'),
+      t('Subtract from HHV', 'Vond le az égéshőből'),
+    ],
+    boiler: [
+      t('Heat water', 'Vízmelegítés'),
+      t('Add evaporation heat', 'Add hozzá a párolgáshőt'),
+      t('Account for efficiency and heating value', 'Ossz a hatásfokkal és a fűtőértékkel'),
+    ],
+    flow: [
+      'A₁v₁ = A₂v₂',
+      t('Kinetic energy change', 'Mozgási energia változása'),
+      t('Elevation change → pressure', 'Magasságváltozás → nyomás'),
+    ],
+    viscosity: [
+      t('Select references at 100 °C', 'Válassz referenciát 100 °C alapján'),
+      t('Compare at 40 °C', 'Hasonlítsd össze 40 °C-on'),
+      '100 × (L − U) / (L − H)',
+    ],
+    faraday: ['Q = It', 'n = Q / (zF)', 'm = nM'],
+    nernst: [
+      t('Cathode minus anode', 'Katód mínusz anód'),
+      t('Ion activity ratio', 'Ionaktivitások aránya'),
+      t('Apply the log₁₀ correction', 'Alkalmazd a log₁₀ korrekciót'),
+    ],
+    wash: [
+      t('Total mass balance', 'Teljes tömegmérleg'),
+      t('Ash balance', 'Hamumérleg'),
+      t('Solve for both streams', 'Számítsd ki mindkét tömeget'),
+    ],
+    producer: [
+      t('Carbon amount', 'Szén anyagmennyisége'),
+      t('O₂ requirement → air volume', 'Oxigénigény → levegőtérfogat'),
+      t('Add CO and carried N₂', 'Add össze a CO és a bevitt N₂ térfogatát'),
+    ],
+    watergas: [
+      t('Carbon amount', 'Szén anyagmennyisége'),
+      'C + H₂O → CO + H₂',
+      t('Sum dry gas volumes', 'Add össze a száraz gázok térfogatát'),
+    ],
+    mixedgas: [
+      t('Balance heat flows', 'Egyenlítsd ki a hőáramokat'),
+      t('Steam per mole O₂', 'Gőzigény egy mol oxigénre'),
+      t('Convert to kg per Nm³ of air', 'Váltsd át egy Nm³ levegőre jutó kg-ra'),
+    ],
+    thrust: [
+      t('Split core and bypass', 'Oszd fel a tömegáramot'),
+      t('Find both velocity changes', 'Határozd meg a két sebességváltozást'),
+      t('Add momentum changes per second', 'Add össze a másodpercenkénti impulzusváltozásokat'),
+    ],
+  }
   const labels =
-    kind === 'air'
+    methods[kind] ??
+    (kind === 'air'
       ? [
           t('Air: O₂ + N₂', 'Levegő: O₂ + N₂'),
           t('Combustion consumes O₂', 'Az égés O₂-t fogyaszt'),
@@ -605,7 +803,7 @@ function RetakeVisual({ kind, hu }: { kind: string; hu: boolean }) {
                   t('Entropy contribution TΔS', 'Entrópiatag TΔS'),
                   t('Difference: ΔG', 'Különbség: ΔG'),
                 ]
-              : []
+              : [])
   if (!labels.length) return null
   return (
     <figure className="retake-visual">
