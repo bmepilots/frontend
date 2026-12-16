@@ -6,6 +6,8 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { api } from '../../shared/api/client'
 import { ChemistryRetake } from './ChemistryRetake'
 import { formulaBook } from './retake-formula-data'
+import { guides } from './retake-guides'
+import { TaskFormula } from './RetakeFormulas'
 import katex from 'katex'
 import { retakeAnswer, retakeDate } from './retake'
 import type { Attempt, Exercise, Subject } from './types'
@@ -121,6 +123,36 @@ beforeEach(() => {
     })
 })
 afterEach(cleanup)
+it('explains every formula family and renders unique bilingual symbol rows with safe math', () => {
+  expect(Object.keys(guides).sort()).toEqual(Object.keys(formulaBook(true)).sort())
+  for (const guide of Object.values(guides)) {
+    expect(guide.hu).not.toEqual(guide.en)
+    expect(guide.symbols.length).toBeGreaterThanOrEqual(3)
+    expect(new Set(guide.symbols.map(([symbol]) => symbol)).size).toBe(guide.symbols.length)
+    for (const [symbol, unit, en, hu] of guide.symbols) {
+      expect(unit && en && hu).toBeTruthy()
+      expect(
+        katex.renderToString(symbol, { strict: 'error', trust: false, throwOnError: true }),
+      ).toContain('<math')
+    }
+  }
+})
+
+it('shows the method and symbol table directly during review, including Hungarian units', () => {
+  const lime: Exercise = {
+    ...task,
+    fields: [{ id: 'dose', label: 'Dose', kind: 'numeric', unit: 'g/m³', options: [], points: 2 }],
+    visual: { kind: 'lime', title: 'Dose', caption: '', values: {}, samples: [], charts: [] },
+  }
+  const view = render(<TaskFormula task={lime} hu={false} review />)
+  expect(screen.getByRole('heading', { name: 'Why this formula works' })).toBeTruthy()
+  expect(screen.getByRole('table', { name: 'Symbols and units' }).closest('details')).toBeNull()
+  view.rerender(<TaskFormula task={lime} hu review />)
+  expect(screen.getByRole('table', { name: 'Jelölések és mértékegységek' })).toBeTruthy()
+  expect(screen.getByText('m³/nap')).toBeTruthy()
+  expect(screen.getByText('A napi tiszta CaO tömege')).toBeTruthy()
+  expect(view.container.querySelector('.study-math-fallback')).toBeNull()
+})
 it('typesets every reference formula in both languages under the production limits', () => {
   for (const hu of [true, false]) {
     for (const item of Object.values(formulaBook(hu))) {
@@ -162,12 +194,15 @@ it('links the formula sheet to practice and hides formulas in unsubmitted mocks'
   expect(details.open).toBe(false)
   await user.click(screen.getByText(/Formula and units/))
   expect(details.querySelector('math')).toBeTruthy()
+  expect(screen.getByRole('table', { name: 'Symbols and units' })).toBeTruthy()
   const confirm = vi.spyOn(window, 'confirm').mockReturnValue(true)
   await user.click(screen.getByRole('button', { name: 'Exit attempt' }))
   confirm.mockRestore()
   await user.click(screen.getByRole('button', { name: 'Mock exams' }))
   await user.click(screen.getByRole('button', { name: 'Start paper' }))
   expect(screen.queryByText(/Formula and units/)).toBeNull()
+  expect(screen.queryByText('Why this formula works')).toBeNull()
+  expect(screen.queryByText('Symbols and units')).toBeNull()
   expect(screen.queryByText('Reasoning map')).toBeNull()
 })
 function show(bank = subject, calculationsFirst = false) {

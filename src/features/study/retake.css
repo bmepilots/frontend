@@ -127,6 +127,80 @@
 .retake-formula {
   border-left: 4px solid #0f766e;
 }
+.retake-formula h4,
+.retake-symbols caption {
+  font-size: 1.05rem;
+  font-weight: 700;
+  margin: 0.6rem 0;
+  text-align: left;
+}
+.retake-formula p,
+.retake-working li {
+  line-height: 1.65;
+  max-width: 76ch;
+}
+.retake-symbols {
+  width: 100%;
+  border-collapse: collapse;
+  margin-bottom: 0.75rem;
+  font-size: 0.95rem;
+}
+.retake-symbols th,
+.retake-symbols td {
+  padding: 0.6rem;
+  font-size: inherit;
+  color: inherit;
+  background: transparent;
+  border-bottom: 1px solid #d8e2e8;
+  text-align: left;
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+.retake-symbols thead {
+  background: #edf8f7;
+  color: #123f45;
+}
+.retake-symbols thead th {
+  font-weight: 700;
+}
+.retake-symbols tbody th {
+  text-align: center;
+  color: #105d59;
+}
+.retake-symbols th:first-child,
+.retake-symbols td:last-child {
+  width: 17%;
+}
+.retake-working {
+  padding-left: 1.65rem;
+}
+.retake-working li::marker {
+  color: #0f766e;
+  font-weight: 700;
+}
+.retake-working .study-math {
+  display: block;
+  overflow-x: auto;
+  max-width: 100%;
+  margin: 0.5rem 0 1.25rem;
+  padding: 0.75rem;
+  border-radius: 0.5rem;
+  background: #edf8f7;
+  color: #123f45;
+}
+@media (max-width: 600px) {
+  .retake-symbols th,
+  .retake-symbols td {
+    font-size: 0.83rem;
+    padding: 0.45rem 0.2rem;
+  }
+  .retake-formula {
+    padding: 0.65rem;
+  }
+  .retake-working .study-math {
+    font-size: 0.85rem;
+  }
+}
 .retake-equations .study-math.display {
   display: block;
   background: #edf8f7;

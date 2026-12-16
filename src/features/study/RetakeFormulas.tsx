@@ -3,27 +3,80 @@ import { Formula } from './MathText'
 import type { Exercise } from './types'
 
 import { books, formulaKey, type Entry } from './retake-formula-data'
+import { guides } from './retake-guides'
 
-function Card({ item }: { item: Entry }) {
+function Card({ item, detailed = false }: { item: Entry; detailed?: boolean }) {
   return (
     <div className="retake-equations">
       {item.equations.map((eq) => (
         <Formula key={eq} tex={eq} display />
       ))}
-      <p>{item.units}</p>
+      {!detailed && <p>{item.units}</p>}
     </div>
   )
 }
 
-export function TaskFormula({ task, hu }: { task: Exercise; hu: boolean }) {
-  const item = books[hu ? 'hu' : 'en'][formulaKey(task)]
+export function TaskFormula({
+  task,
+  hu,
+  review = false,
+}: {
+  task: Exercise
+  hu: boolean
+  review?: boolean
+}) {
+  const key = formulaKey(task)
+  const item = books[hu ? 'hu' : 'en'][key]
   if (!item || task.fields[0]?.kind !== 'numeric') return null
+  const guide = guides[key]
+  const content = guide ? (
+    <>
+      <h4>{hu ? 'Miért ez a képlet?' : 'Why this formula works'}</h4>
+      <p>{hu ? guide.hu : guide.en}</p>
+      <Card item={item} detailed />
+      <table className="retake-symbols">
+        <caption>{hu ? 'Jelölések és mértékegységek' : 'Symbols and units'}</caption>
+        <thead>
+          <tr>
+            <th scope="col">{hu ? 'Jel' : 'Symbol'}</th>
+            <th scope="col">{hu ? 'Jelentés' : 'Meaning'}</th>
+            <th scope="col">{hu ? 'Egység' : 'Unit'}</th>
+          </tr>
+        </thead>
+        <tbody>
+          {guide.symbols.map(([symbol, unit, en, magyar]) => (
+            <tr key={symbol}>
+              <th scope="row">
+                <Formula tex={symbol} />
+              </th>
+              <td>{hu ? magyar : en}</td>
+              <td>
+                {hu
+                  ? unit.replace('day', 'nap').replace('yr', 'év').replace('vol %', 'térf. %')
+                  : unit}
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      {guide.symbols.some(([, unit]) => unit === '1') && (
+        <small>
+          {hu
+            ? 'Az 1 dimenzió nélküli mennyiséget jelöl.'
+            : 'A unit of 1 means the quantity is dimensionless.'}
+        </small>
+      )}
+    </>
+  ) : (
+    <Card item={item} />
+  )
+  if (review) return <section className="retake-formula">{content}</section>
   return (
     <details className="retake-formula" key={task.id}>
       <summary>
         {hu ? 'Képlet és mértékegységek' : 'Formula and units'} · {item.title}
       </summary>
-      <Card item={item} />
+      {content}
     </details>
   )
 }

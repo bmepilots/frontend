@@ -602,10 +602,10 @@ export function ChemistryRetake({
               ))}
               {r.question.fields[0]?.kind !== 'choice' && (
                 <>
-                  <TaskFormula task={r.question} hu={hu} />
                   <RetakeVisual kind={r.question.visual?.kind ?? ''} hu={hu} />
-                  <h4>{t('Worked solution', 'Levezetés')}</h4>
-                  <ol>
+                  <TaskFormula task={r.question} hu={hu} review />
+                  <h4>{t('Step-by-step solution', 'Megoldás lépésről lépésre')}</h4>
+                  <ol className="retake-working">
                     {(hu ? (r.stepsHu ?? r.steps) : r.steps).map((step, i) => (
                       <li key={i}>
                         <MathText>{step}</MathText>
