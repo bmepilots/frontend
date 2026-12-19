@@ -2,8 +2,8 @@
 
 Route: `/study?subject=basics-of-aviation-and-meteorology&midterm=1`.
 The subject picker preserves existing Engineering/Chemistry navigation; this new
-subject opens a textbook/exam preparation split. All content is English. The backend
-owns the canonical96-page/16-chapter textbook and120 original questions. See sibling
+subject opens a textbook/exam preparation split. English is the default. Select Magyar inside the subject for Hungarian. The backend
+owns the canonical 96-page/16-chapter textbook and 120 original questions. See sibling
 `backend/docs/STUDY_AVIATION.md` for source inventory, caveats, grading and import steps.
 
 ## Components and extension points
@@ -77,3 +77,11 @@ mock submission with blanks, completion/date/Next Task and interactive bank/load
 Lint and build passed. Standalone SVG previews were inspected and125 authored TeX
 expressions rendered under strict KaTeX. No browser-driven QA was performed.
 Released and verified on 2026-12-12 at 13:43:33 Europe/Budapest. See the Aviation release entry in [STATUS.md](STATUS.md) for CI, running revisions, backup and public bundle verification.
+
+## Hungarian edition · 2026-12-19
+
+- English is the initial selection. The English and Magyar buttons set the language for the reader, authored SVG figures, controls, glossary, checks, exam library, papers and result review. The portal shell stays English. Original source images, filenames and user notes stay unchanged. Hungarian explanations sometimes condense the original.
+- The preference is stored in this browser under `aviation.language` (en or hu). If storage is unavailable, the in-memory selection still works. This scoped setting does not affect the Chemistry retake.
+- Read module titleHu and sectionsHu by the original module ID and section index. Use original IDs for note, bookmark, recall and scheduling state. Check options match by position. StudyField accepts translated optionLabels and uses the original option values in application state. Language changes must never reset input or substitute translated strings into graded requests.
+- Match exercise fields by ID, then match options by index. Both the translated and English prompts are searchable. Reviews use stepsHu after submission, with English fallback for unmatched historical results. Papers retain source IDs, ordering and exercise membership. New translations belong in the backend scripts/aviation_hu directory. Add authored diagram labels and glossary entries in the paired frontend components.
+- Run the AviationStudy tests for language switching, input retention, paper submission and graded review. Verify both languages with the API 15 catalogue. Inspect label lengths, math, unit rendering and the difference between study checks and gated exam explanations.

@@ -82,6 +82,8 @@ export interface Subject {
 export interface LearningModule {
   id: string
   title: string
+  titleHu?: string | null
+  sectionsHu?: LearningModule['sections'] | null
   minutes: number
   source: string
   overview: string

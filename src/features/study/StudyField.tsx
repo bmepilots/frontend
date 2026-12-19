@@ -8,14 +8,21 @@ export function StudyField({
   value,
   onChange,
   disabled,
+  hu = false,
+  optionLabels,
 }: {
   field: Field
   id: string
   value: string
   onChange: (value: string) => void
   disabled: boolean
+  hu?: boolean
+  optionLabels?: string[]
 }) {
-  const label = f.label + (f.points && f.points > 1 ? ` · ${f.points} points` : '')
+  const label =
+    f.label + (f.points && f.points > 1 ? ` · ${f.points} ${hu ? 'pont' : 'points'}` : '')
+  // Store the original option even when its visible label changes language.
+  const display = (value: string) => optionLabels?.[f.options.indexOf(value)] ?? value
   if (f.kind === 'choice' || f.kind === 'multi') {
     const selected = value ? value.split(' | ') : []
     return (
@@ -48,7 +55,7 @@ export function StudyField({
               {f.kind === 'choice' && f.options.length === 4 && (
                 <b aria-hidden="true">{'ABCD'[index]}. </b>
               )}
-              {option}
+              {display(option)}
             </span>
           </label>
         ))}
@@ -60,10 +67,14 @@ export function StudyField({
     return (
       <fieldset className="study-answer chem-order" disabled={disabled}>
         <legend>{label}</legend>
-        <p className="study-caption">Choose each step in order. Undo removes the last step.</p>
-        <ol aria-label="Your sequence">
+        <p className="study-caption">
+          {hu
+            ? 'Válaszd ki a lépéseket sorrendben. A visszavonás az utolsó lépést törli.'
+            : 'Choose each step in order. Undo removes the last step.'}
+        </p>
+        <ol aria-label={hu ? 'A sorrended' : 'Your sequence'}>
           {selected.map((item) => (
-            <li key={item}>{item}</li>
+            <li key={item}>{display(item)}</li>
           ))}
         </ol>
         <div className="chem-order-options">
@@ -76,7 +87,7 @@ export function StudyField({
                 className="button secondary"
                 onClick={() => onChange([...selected, o].join(' > '))}
               >
-                {o}
+                {display(o)}
               </button>
             ))}
         </div>
@@ -86,10 +97,10 @@ export function StudyField({
           disabled={disabled || !selected.length}
           onClick={() => onChange(selected.slice(0, -1).join(' > '))}
         >
-          Undo last step
+          {hu ? 'Utolsó lépés visszavonása' : 'Undo last step'}
         </button>
         <span className="study-caption">
-          {selected.length}/{f.options.length} steps placed
+          {selected.length}/{f.options.length} {hu ? 'lépés kiválasztva' : 'steps placed'}
         </span>
       </fieldset>
     )
@@ -105,9 +116,11 @@ export function StudyField({
             disabled={disabled}
             onChange={(e) => onChange(e.target.value)}
           >
-            <option value="">Choose a match</option>
+            <option value="">{hu ? 'Válassz egy párt' : 'Choose a match'}</option>
             {f.options.map((o) => (
-              <option key={o}>{o}</option>
+              <option key={o} value={o}>
+                {display(o)}
+              </option>
             ))}
           </select>
         ) : (
@@ -125,7 +138,9 @@ export function StudyField({
                   ? 'Enter an equation'
                   : f.kind === 'short'
                     ? 'Type the term from memory'
-                    : 'Enter a value'
+                    : hu
+                      ? 'Add meg az értéket'
+                      : 'Enter a value'
               }
             />
             {f.unit && <span>{f.unit === 'ohm' ? 'Ω' : f.unit}</span>}

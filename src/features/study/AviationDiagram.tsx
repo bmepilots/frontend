@@ -40,7 +40,51 @@ const descriptions: Record<string, string> = {
     'Read weather products in order: valid time, location, level, symbols, and only then inference.',
 }
 
-export function AviationDiagram({ kind }: { kind: string }) {
+const descriptionsHu: Record<keyof typeof descriptions, string> = {
+  vectors:
+    'A légsebesség és a szélvektor összege a földhöz viszonyított sebesség. A nyilak a mozgás irányába mutatnak.',
+  forces:
+    'Ideális, egyenes, egyenletes, vízszintes repülésben az erők egyensúlyban vannak. A nyilak hossza szemléltető jellegű.',
+  energy: 'A munkavégzés energiát ad át. A teljesítmény az időegységenként átadott energia.',
+  flow: 'Szűkülő áramcsőben a közel összenyomhatatlan áramlás gyorsul. Azonos áramvonal mentén hasonlítsd össze a pontokat.',
+  angles:
+    'A bólintásnak, a beállítási szögnek, a pályaszögnek és az állásszögnek más a viszonyítási alapja.',
+  lift: 'Szemléltető felhajtóerő-görbe. A kritikus szög és a tényező a szárnyprofiltól és a körülményektől függ.',
+  wing: 'A véges szárny leáramlása hátradönti a légierőt. A hátrafelé mutató összetevő az indukált ellenállás.',
+  drag: 'Vízszintes repülésben a sebességgel nő a káros és csökken az indukált ellenállás. Összegüknek minimuma van.',
+  flaps:
+    'Görbék behúzott és kitérített fékszárnnyal. A kilépőél fékszárnya növelheti a maximális CL-t, miközben a kritikus szög csökken.',
+  controls: 'Az elsődleges kormányszerv a súlyponton átmenő megfelelő tengely körül forgat.',
+  stability:
+    'A pozitív statikus stabilitás kezdeti visszatérítő hatás. A dinamikai stabilitást az amplitúdó időbeli változása mutatja.',
+  turn: 'Koordinált vízszintes fordulóban a felhajtóerő függőleges összetevője tart egyensúlyt a súllyal.',
+  propeller:
+    'A helyi áramlást a tengelyirányú haladás és a forgás együtt adja. A lapát állásszöge a lapátszög és a helyi áramlási szög különbsége.',
+  climb:
+    'Állandósult emelkedésben a szöget a vonóerő-többlet, a függőleges sebességet a teljesítménytöbblet határozza meg.',
+  envelope:
+    'Szemléltető pozitív terhelési tartomány. A Va nem véd minden kormánymozdulattól és széllökéstől. A rajz nem típusadat.',
+  airspeed: 'A légsebességek átszámításához a gép kalibrációja és a légköri adatok is kellenek.',
+  compass:
+    'A keleti eltérést pozitívan számoljuk. A valódi iránytól az iránytű felé haladva kivonjuk a korrekciókat, visszafelé hozzáadjuk.',
+  mass: 'Az elégetett üzemanyag a pillanatnyi össztömeget csökkenti. A felszálláskori üzemanyag a korábbi állapot része.',
+  atmosphere:
+    'Az ISA a viszonyítás alapja. Adott nyomáson a nagyobb tényleges hőmérséklet kisebb sűrűséget jelent.',
+  altimeter:
+    'Azonos tengerszinti nyomásnál meleg és hideg légoszlopban eltérő valós magasságban van ugyanaz a nyomási felület.',
+  wind: 'Az északi féltekén a gradiensből eredő erő a ciklon felé mutat, a felszíni szél balra forogva tart befelé.',
+  humidity:
+    'A relatív páratartalom hányados. Azonos vízgőznyomás mellett a telítési nyomás változásával az RH is változik.',
+  parcel:
+    'Azonos magasságban hasonlítsd össze a légelemet és a környezetét. A melegebb légelem általában tovább emelkedik.',
+  clouds:
+    'A felhő szerkezete folyamatokra és veszélyekre utalhat. Erősségük megítéléséhez más adat is kell.',
+  weatherchart:
+    'Előbb az érvényességi időt, a helyet, a szintet és a jeleket ellenőrizd. Csak ezután vonj le következtetést.',
+}
+export function AviationDiagram({ kind, hu = false }: { kind: string; hu?: boolean }) {
+  const t = (en: string, magyar: string) => (hu ? magyar : en)
+  const description = hu ? descriptionsHu[kind] : descriptions[kind]
   const [value, setValue] = useState(
     kind === 'turn' ? 30 : kind === 'parcel' ? 2 : kind === 'atmosphere' ? 2000 : 6,
   )
@@ -77,11 +121,11 @@ export function AviationDiagram({ kind }: { kind: string }) {
   if (kind === 'vectors')
     graphic = (
       <>
-        {line(70, 220, 350, 220, 'Air velocity')}
-        {line(350, 220, 440, 100, 'Wind')}
-        {line(70, 220, 440, 100, 'Ground velocity')}
+        {line(70, 220, 350, 220, t('Air velocity', 'Légsebesség'))}
+        {line(350, 220, 440, 100, t('Wind', 'Szél'))}
+        {line(70, 220, 440, 100, t('Ground velocity', 'Föld feletti sebesség'))}
         <text x="70" y="260">
-          Add vectors head to tail.
+          {t('Add vectors head to tail.', 'A következő vektor az előző végén kezdődik.')}
         </text>
       </>
     )
@@ -94,22 +138,25 @@ export function AviationDiagram({ kind }: { kind: string }) {
         {line(290, 190, 245, 68)}
         {line(290, 190, 290, 320)}
         <text x="435" y="100">
-          Thrust T
+          {t('Thrust T', 'Vonóerő T')}
         </text>
         <text x="135" y="245">
-          Drag D
+          {t('Drag D', 'Ellenállás D')}
         </text>
         <text x="175" y="55">
-          Lift ⟂ flight path
+          {t('Lift ⟂ flight path', 'Felhajtóerő ⟂ pálya')}
         </text>
         <text x="305" y="300">
-          Weight W
+          {t('Weight W', 'Súly W')}
         </text>
         <text x="85" y="35">
-          Steady climb: L = W cos γ; T − D = W sin γ
+          {t(
+            'Steady climb: L = W cos γ; T − D = W sin γ',
+            'Emelkedésben L = W cos γ, T − D = W sin γ',
+          )}
         </text>
         <text x="370" y="245">
-          Flight-path angle γ
+          {t('Flight-path angle γ', 'Pályaszög γ')}
         </text>
       </>
     )
@@ -117,12 +164,12 @@ export function AviationDiagram({ kind }: { kind: string }) {
     graphic = (
       <>
         <path d="M190 160 Q250 130 390 160 L300 173 Z" />
-        {line(290, 155, 290, 45, 'Lift')}
-        {line(290, 175, 290, 280, 'Weight')}
-        {line(370, 160, 520, 160, 'Thrust')}
-        {line(200, 160, 70, 160, 'Drag')}
+        {line(290, 155, 290, 45, t('Lift', 'Felhajtóerő'))}
+        {line(290, 175, 290, 280, t('Weight', 'Súly'))}
+        {line(370, 160, 520, 160, t('Thrust', 'Vonóerő'))}
+        {line(200, 160, 70, 160, t('Drag', 'Ellenállás'))}
         <text x="75" y="315">
-          Level equilibrium: L = W and T = D.
+          {t('Level equilibrium: L = W and T = D.', 'Vízszintes egyensúlyban L = W és T = D.')}
         </text>
       </>
     )
@@ -150,18 +197,18 @@ export function AviationDiagram({ kind }: { kind: string }) {
         {line(90, 240, 470, 240 - Math.tan(((a + 2) * Math.PI) / 180) * 380)}
         <line x1="350" y1="40" x2="390" y2="40" />
         <text x="400" y="45">
-          Chord
+          {t('Chord', 'Húr')}
         </text>
         <line x1="350" y1="65" x2="390" y2="65" className="av-dashed" />
         <text x="400" y="70">
-          Body axis
+          {t('Body axis', 'Törzstengely')}
         </text>
         <line x1="350" y1="90" x2="390" y2="90" className="av-muted-line" />
         <text x="400" y="95">
-          Flight path γ = 3°
+          {t('Flight path γ = 3°', 'Pályaszög γ = 3°')}
         </text>
         <text x="75" y="70">
-          Incidence i = 2°
+          {t('Incidence i = 2°', 'Beállítás i = 2°')}
         </text>
         <text x="75" y="100">
           α = θ + i − γ = {a - 1}°
@@ -171,35 +218,37 @@ export function AviationDiagram({ kind }: { kind: string }) {
   } else if (kind === 'lift' || kind === 'flaps')
     graphic = (
       <>
-        {line(70, 270, 530, 270, 'Angle of attack →')}
+        {line(70, 270, 530, 270, t('Angle of attack →', 'Állásszög →'))}
         {line(70, 270, 70, 35, 'CL')}
         {curve((x) => 270 - (x < 55 ? x * 3.1 : 170.5 - (x - 55) * 2.8))}
         {kind === 'flaps' &&
           curve((x) => 235 - (x < 43 ? x * 4 : 172 - (x - 43) * 3.1), 'av-dashed')}
         <text x="320" y="70">
-          {kind === 'flaps' ? 'Flapped: higher maximum' : 'Critical angle'}
+          {kind === 'flaps'
+            ? t('Flapped: higher maximum', 'Fékszárnnyal nagyobb')
+            : t('Critical angle', 'Kritikus szög')}
         </text>
         <text x="370" y="180">
-          Separation
+          {t('Separation', 'Leválás')}
         </text>
       </>
     )
   else if (kind === 'drag')
     graphic = (
       <>
-        {line(70, 275, 540, 275, 'Speed →')}
-        {line(70, 275, 70, 25, 'Drag')}
+        {line(70, 275, 540, 275, t('Speed →', 'Sebesség →'))}
+        {line(70, 275, 70, 25, t('Drag', 'Ellenállás'))}
         {curve((x) => 265 - 0.024 * x * x, 'av-dashed')}
         {curve((x) => 265 - 9000 / ((x + 7) * (x + 7)), 'av-muted-line')}
         {curve((x) => 265 - 0.024 * x * x - 9000 / ((x + 7) * (x + 7)))}
         <text x="370" y="115">
-          Parasite
+          {t('Parasite', 'Káros')}
         </text>
         <text x="105" y="135">
-          Induced
+          {t('Induced', 'Indukált')}
         </text>
         <text x="260" y="190">
-          Total
+          {t('Total', 'Összes')}
         </text>
       </>
     )
@@ -211,61 +260,65 @@ export function AviationDiagram({ kind }: { kind: string }) {
         {line(290, 230, 290 + Math.tan(rad) * 100, 130)}
         <line x1="290" y1="230" x2="290" y2="130" markerEnd={arrow} className="av-muted-line" />
         <text x={300 + Math.tan(rad) * 100} y="115">
-          Lift L
+          {t('Lift L', 'Felhajtóerő L')}
         </text>
         <text x="80" y="160">
-          Vertical: L cos φ = W
+          {t('Vertical: L cos φ = W', 'Függőleges L cos φ = W')}
         </text>
-        {line(290, 230, 290, 330, 'Weight')}
+        {line(290, 230, 290, 330, t('Weight', 'Súly'))}
         <path d={`M250 ${230 - Math.tan(rad) * 40} L330 ${230 + Math.tan(rad) * 40}`} />
         <text x="45" y="42">
-          Bank {value}° · n = {n.toFixed(2)} · stall-speed factor = {Math.sqrt(n).toFixed(2)}
+          {t('Bank', 'Bedöntés')} {value}° · n = {n.toFixed(2)} ·{' '}
+          {t('stall-speed factor', 'átesési szorzó')} = {Math.sqrt(n).toFixed(2)}
         </text>
       </>
     )
   } else if (kind === 'atmosphere')
     graphic = (
       <>
-        {line(80, 280, 80, 40, 'Height')}
-        {line(80, 280, 520, 280, 'Temperature →')}
+        {line(80, 280, 80, 40, t('Height', 'Magasság'))}
+        {line(80, 280, 520, 280, t('Temperature →', 'Hőmérséklet →'))}
         <path d="M400 280 L200 80 L200 45" />
         <circle cx={400 - (value / 11000) * 200} cy={280 - (value / 11000) * 200} r="7" />
         <text x="280" y="70">
-          ISA troposphere
+          {t('ISA troposphere', 'ISA-troposzféra')}
         </text>
         <text x="280" y="105">
           {value} m → {(15 - 0.0065 * value).toFixed(1)}°C
         </text>
         <text x="280" y="140">
-          Lapse: 6.5°C / km
+          {t('Lapse: 6.5°C / km', 'Hűlés 6,5 °C/km')}
         </text>
       </>
     )
   else if (kind === 'parcel')
     graphic = (
       <>
-        {line(80, 280, 80, 30, 'Height')}
-        {line(80, 280, 520, 280, 'Temperature →')}
+        {line(80, 280, 80, 30, t('Height', 'Magasság'))}
+        {line(80, 280, 520, 280, t('Temperature →', 'Hőmérséklet →'))}
         <path d={`M470 270 L${470 - value * 65} 60`} className="av-dashed" />
         <path d="M470 270 L275 60" />
         <path d="M470 270 L372.5 60" className="av-muted-line" />
         <line x1="100" y1="85" x2="135" y2="85" />
         <text x="145" y="90">
-          Dry parcel
+          {t('Dry parcel', 'Száraz légelem')}
         </text>
         <line x1="100" y1="115" x2="135" y2="115" className="av-dashed" />
         <text x="145" y="120">
-          Environment
+          {t('Environment', 'Környezet')}
         </text>
         <line x1="100" y1="145" x2="135" y2="145" className="av-muted-line" />
         <text x="145" y="150">
-          Saturated parcel
+          {t('Saturated parcel', 'Telített légelem')}
         </text>
         <text x="95" y="40">
-          At 1000 ft: environment = {(20 - value).toFixed(1)}°C
+          {t('At 1000 ft: environment', '1000 ft-on a környezet')} = {(20 - value).toFixed(1)}°C
         </text>
         <text x="95" y="320">
-          Dry parcel 17°C · saturated example 18.5°C · start 20°C
+          {t(
+            'Dry parcel 17°C · saturated example 18.5°C · start 20°C',
+            'Száraz 17 °C · telített 18,5 °C · kezdet 20 °C',
+          )}
         </text>
       </>
     )
@@ -275,55 +328,58 @@ export function AviationDiagram({ kind }: { kind: string }) {
         <rect x="90" y="70" width="145" height="200" />
         <rect x="345" y="40" width="145" height="230" />
         <text x="130" y="300">
-          Cold
+          {t('Cold', 'Hideg')}
         </text>
         <text x="385" y="300">
-          Warm
+          {t('Warm', 'Meleg')}
         </text>
         <path d="M90 200 L235 200 L345 165 L490 165" />
         <path d="M90 135 L235 135 L345 85 L490 85" />
         <text x="250" y="120">
-          Same pressure
+          {t('Same pressure', 'Azonos nyomás')}
         </text>
         <text x="250" y="235">
-          Same MSL pressure
+          {t('Same MSL pressure', 'Azonos tengerszinti nyomás')}
         </text>
       </>
     )
   else if (kind === 'stability')
     graphic = (
       <>
-        {line(65, 180, 535, 180, 'Time →')}
+        {line(65, 180, 535, 180, t('Time →', 'Idő →'))}
         {curve((x) => 180 - 65 * Math.exp(-x / 28) * Math.sin(x / 5))}
         <text x="110" y="55">
-          Damped oscillation: amplitude decreases
+          {t('Damped oscillation: amplitude decreases', 'Csillapodó lengés, csökkenő amplitúdó')}
         </text>
         <text x="110" y="305">
-          Restoring tendency alone does not establish damping.
+          {t(
+            'Restoring tendency alone does not establish damping.',
+            'A visszatérítő hatás önmagában nem jelent csillapítást.',
+          )}
         </text>
       </>
     )
   else if (kind === 'envelope')
     graphic = (
       <>
-        {line(65, 280, 535, 280, 'Speed →')}
-        {line(65, 280, 65, 35, 'Load n')}
+        {line(65, 280, 535, 280, t('Speed →', 'Sebesség →'))}
+        {line(65, 280, 65, 35, t('Load n', 'Terhelés n'))}
         <path d="M80 275 Q150 235 285 75 L460 75 L460 275" />
         <path d="M110 275 Q180 235 340 75" className="av-dashed" />
         <text x="245" y="55">
-          Load limit
+          {t('Load limit', 'Terhelési határ')}
         </text>
         <text x="215" y="125">
           Va
         </text>
         <text x="120" y="205">
-          Lower weight
+          {t('Lower weight', 'Kisebb súly')}
         </text>
         <text x="345" y="150">
-          Higher weight
+          {t('Higher weight', 'Nagyobb súly')}
         </text>
         <text x="365" y="230">
-          Speed limit
+          {t('Speed limit', 'Sebességhatár')}
         </text>
       </>
     )
@@ -335,10 +391,13 @@ export function AviationDiagram({ kind }: { kind: string }) {
         <text x="287" y="178">
           L
         </text>
-        {line(440, 160, 370, 160, 'Pressure gradient')}
+        {line(440, 160, 370, 160, t('Pressure gradient', 'Nyomásgradiens'))}
         <path d="M400 110 Q240 40 170 150 Q140 235 270 230" markerEnd={arrow} />
         <text x="100" y="310">
-          Surface: anticlockwise + inward (Northern Hemisphere)
+          {t(
+            'Surface: anticlockwise + inward (Northern Hemisphere)',
+            'Felszíni szél az északi féltekén, balra és befelé',
+          )}
         </text>
       </>
     )
@@ -350,15 +409,15 @@ export function AviationDiagram({ kind }: { kind: string }) {
         {line(280, 160, 280, 55)}
         {line(280, 160, 250, 160)}
         <text x="80" y="45">
-          Aerodynamic force
+          {t('Aerodynamic force', 'Légierő')}
         </text>
         <text x="295" y="60">
-          Lift
+          {t('Lift', 'Felhajtóerő')}
         </text>
         <text x="125" y="145">
-          Induced drag
+          {t('Induced drag', 'Indukált ellenállás')}
         </text>
-        {line(360, 190, 420, 245, 'Downwash')}
+        {line(360, 190, 420, 245, t('Downwash', 'Leáramlás'))}
         <path d="M130 195 C80 210 180 230 130 250 C80 270 180 290 130 305 M465 160 C515 180 415 200 465 220 C515 240 415 260 465 280" />
       </>
     )
@@ -366,25 +425,31 @@ export function AviationDiagram({ kind }: { kind: string }) {
     graphic = (
       <>
         <path d="M60 75 Q280 155 540 125 M60 270 Q280 190 540 220" />
-        {line(80, 170, 170, 170, 'Wide: slower')}
-        {line(260, 170, 480, 170, 'Narrow: faster')}
+        {line(80, 170, 170, 170, t('Wide: slower', 'Tágabb, lassabb'))}
+        {line(260, 170, 480, 170, t('Narrow: faster', 'Szűkebb, gyorsabb'))}
         <text x="90" y="310">
-          For steady incompressible flow: A₁V₁ = A₂V₂
+          {t(
+            'For steady incompressible flow: A₁V₁ = A₂V₂',
+            'Állandósult, összenyomhatatlan áramlásban A₁V₁ = A₂V₂',
+          )}
         </text>
       </>
     )
   else if (kind === 'propeller')
     graphic = (
       <>
-        {line(100, 270, 480, 270, 'Rotational velocity ωr')}
-        {line(480, 270, 480, 100, 'Advance')}
-        {line(100, 270, 480, 100, 'Resultant relative motion')}
+        {line(100, 270, 480, 270, t('Rotational velocity ωr', 'Kerületi sebesség ωr'))}
+        {line(480, 270, 480, 100, t('Advance', 'Haladás'))}
+        {line(100, 270, 480, 100, t('Resultant relative motion', 'Eredő relatív mozgás'))}
         <path d="M100 270 L450 55" className="av-dashed" />
         <text x="220" y="65">
-          Blade chord
+          {t('Blade chord', 'Lapáthúr')}
         </text>
         <text x="100" y="315">
-          Blade angle − helix angle = blade angle of attack
+          {t(
+            'Blade angle − helix angle = blade angle of attack',
+            'Lapátszög − áramlási szög = a lapát állásszöge',
+          )}
         </text>
       </>
     )
@@ -392,14 +457,14 @@ export function AviationDiagram({ kind }: { kind: string }) {
     graphic = (
       <>
         <path d="M290 45 L320 150 L490 200 L490 220 L315 200 L330 280 L400 300 L400 315 L290 295 L180 315 L180 300 L250 280 L265 200 L90 220 L90 200 L260 150 Z" />
-        {line(290, 175, 290, 40, 'Roll axis')}
-        {line(290, 175, 520, 175, 'Pitch axis')}
+        {line(290, 175, 290, 40, t('Roll axis', 'Hossztengely'))}
+        {line(290, 175, 520, 175, t('Pitch axis', 'Kereszttengely'))}
         <circle cx="290" cy="175" r="8" />
         <text x="350" y="70">
-          Yaw: vertical axis
+          {t('Yaw: vertical axis', 'Legyezés a függőleges tengely')}
         </text>
         <text x="350" y="95">
-          through the CG
+          {t('through the CG', 'körül, a súlyponton át')}
         </text>
       </>
     )
@@ -411,47 +476,56 @@ export function AviationDiagram({ kind }: { kind: string }) {
           Stratus
         </text>
         <text x="80" y="210">
-          Layer / drizzle
+          {t('Layer / drizzle', 'Réteg, szitálás')}
         </text>
         <text x="345" y="270">
           Cumulonimbus
         </text>
         <text x="345" y="295">
-          Deep convection
+          {t('Deep convection', 'Mély konvekció')}
         </text>
       </>
     )
   else {
     const data: Record<string, string[][]> = {
       energy: [
-        ['Force × distance', 'Work / energy'],
-        ['Energy ÷ time', 'Power'],
-        ['Output ÷ input', 'Efficiency'],
+        [t('Force × distance', 'Erő × út'), t('Work / energy', 'Munka, energia')],
+        [t('Energy ÷ time', 'Energia / idő'), t('Power', 'Teljesítmény')],
+        [t('Output ÷ input', 'Hasznos / bevitt'), t('Efficiency', 'Hatásfok')],
       ],
       airspeed: [
-        ['IAS → CAS', 'Aircraft calibration'],
-        ['CAS ≈ EAS', 'Low-speed assumption'],
-        ['EAS → TAS', 'Density correction'],
+        ['IAS → CAS', t('Aircraft calibration', 'Kalibráció')],
+        ['CAS ≈ EAS', t('Low-speed assumption', 'Kis sebességnél')],
+        ['EAS → TAS', t('Density correction', 'Sűrűségkorrekció')],
       ],
       compass: [
-        ['True heading', 'Geographic north'],
-        ['− variation', 'Magnetic heading'],
-        ['− deviation', 'Compass heading'],
+        [t('True heading', 'Valódi irány'), t('Geographic north', 'Földrajzi észak')],
+        [t('− variation', '− variáció'), t('Magnetic heading', 'Mágneses irány')],
+        [t('− deviation', '− deviáció'), t('Compass heading', 'Iránytűirány')],
       ],
       mass: [
-        ['Take-off mass', 'Empty + traffic + fuel'],
-        ['− fuel consumed', 'Conservation of mass'],
-        ['Current mass', 'Remaining total'],
+        [
+          t('Take-off mass', 'Felszállótömeg'),
+          t('Empty + traffic + fuel', 'Üres + teher + üzemanyag'),
+        ],
+        [t('− fuel consumed', '− fogyasztás'), t('Conservation of mass', 'Tömegmegmaradás')],
+        [t('Current mass', 'Össztömeg'), t('Remaining total', 'Jelenlegi tömeg')],
       ],
       humidity: [
-        ['Actual vapour e', 'Moisture contribution'],
-        ['Saturation es(T)', 'Temperature dependent'],
-        ['100 × e / es', 'Relative humidity %'],
+        [t('Actual vapour e', 'Gőznyomás e'), t('Moisture contribution', 'Vízgőztartalom')],
+        [t('Saturation es(T)', 'Telítés es(T)'), t('Temperature dependent', 'Hőmérsékletfüggő')],
+        ['100 × e / es', t('Relative humidity %', 'Relatív páratartalom %')],
       ],
       weatherchart: [
-        ['Time + location', 'Issue / valid / coverage'],
-        ['Level + symbols', 'Surface or upper air?'],
-        ['Inference + limits', 'What evidence is missing?'],
+        [t('Time + location', 'Idő és hely'), t('Issue / valid / coverage', 'Kiadás, érvényesség')],
+        [
+          t('Level + symbols', 'Szint és jelek'),
+          t('Surface or upper air?', 'Felszín vagy magaslégkör?'),
+        ],
+        [
+          t('Inference + limits', 'Értelmezés'),
+          t('What evidence is missing?', 'Milyen adat hiányzik?'),
+        ],
       ],
     }
     const d = data[kind] ?? data.energy
@@ -468,18 +542,31 @@ export function AviationDiagram({ kind }: { kind: string }) {
   }
   const slider =
     kind === 'turn'
-      ? { label: 'Bank angle (degrees)', min: 0, max: 60, step: 5 }
+      ? { label: t('Bank angle (degrees)', 'Bedöntési szög (fok)'), min: 0, max: 60, step: 5 }
       : kind === 'angles'
-        ? { label: 'Pitch angle (degrees)', min: 0, max: 18, step: 1 }
+        ? { label: t('Pitch angle (degrees)', 'Bólintási szög (fok)'), min: 0, max: 18, step: 1 }
         : kind === 'atmosphere'
-          ? { label: 'ISA altitude (metres)', min: 0, max: 11000, step: 500 }
+          ? {
+              label: t('ISA altitude (metres)', 'ISA-magasság (méter)'),
+              min: 0,
+              max: 11000,
+              step: 500,
+            }
           : kind === 'parcel'
-            ? { label: 'Environmental lapse rate (°C / 1000 ft)', min: 0, max: 4, step: 0.5 }
+            ? {
+                label: t(
+                  'Environmental lapse rate (°C / 1000 ft)',
+                  'Környezeti gradiens (°C / 1000 ft)',
+                ),
+                min: 0,
+                max: 4,
+                step: 0.5,
+              }
             : null
   return (
     <figure className="av-diagram">
       <svg viewBox="0 0 600 345" role="img" aria-labelledby={`${uid}-title`}>
-        <title id={`${uid}-title`}>{descriptions[kind]}</title>
+        <title id={`${uid}-title`}>{description}</title>
         <defs>
           <marker id={uid} markerWidth="7" markerHeight="7" refX="6" refY="3" orient="auto">
             <path d="M0 0 L6 3 L0 6 Z" className="av-arrow" />
@@ -500,14 +587,32 @@ export function AviationDiagram({ kind }: { kind: string }) {
           />
         </label>
       )}
-      <figcaption>{descriptions[kind]}</figcaption>
+      <figcaption>{description}</figcaption>
     </figure>
   )
 }
 
-export function AviationSourceFigure({ kind, caption }: { kind: string; caption: string }) {
+export function AviationSourceFigure({
+  kind,
+  caption: original,
+  hu = false,
+}: {
+  kind: string
+  caption: string
+  hu?: boolean
+}) {
+  const t = (en: string, magyar: string) => (hu ? magyar : en)
   const [large, setLarge] = useState(false)
   const name = kind.replace('aviation-', '')
+  const caption = !hu
+    ? original
+    : name === 'beam'
+      ? 'F = 4 N, M₁ = 40 Nm, M₂ = 16 Nm. Az M₁ iránya ellentétes az M₂ és az F erő nyomatékával.'
+      : name === 'thrust'
+        ? 'A T = 2000 N vonóerő a D ellenállással ellentétes irányú.'
+        : name === 'afm'
+          ? 'Eredeti AFM-kalibrációs ábra. A forrás piros segédvonala a leolvasást is megmutatja.'
+          : 'Eredeti történeti térkép. Aktuális repüléstervezésre nem használható.'
   if (name === 'beam' || name === 'thrust')
     return (
       <figure className="av-diagram">
@@ -538,7 +643,7 @@ export function AviationSourceFigure({ kind, caption }: { kind: string; caption:
                 T = 2000 N →
               </text>
               <text x="220" y="105">
-                Aircraft
+                {t('Aircraft', 'Repülőgép')}
               </text>
             </>
           )}
@@ -552,7 +657,7 @@ export function AviationSourceFigure({ kind, caption }: { kind: string; caption:
       <img src={`/api/v1/study/figures/${name}.png`} alt={caption} />
       <figcaption>{caption}</figcaption>
       <button type="button" onClick={() => setLarge(!large)}>
-        {large ? 'Fit figure' : 'Enlarge figure'}
+        {large ? t('Fit figure', 'Ábra illesztése') : t('Enlarge figure', 'Ábra nagyítása')}
       </button>
     </figure>
   )

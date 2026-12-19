@@ -15,6 +15,19 @@ vi.mock('../../shared/api/client', async (importOriginal) => ({
 }))
 const task: Exercise = {
   id: 'q1',
+  hu: {
+    title: 'Első kérdés',
+    topic: 'Nyomás',
+    prompt: 'Melyik a helyes válasz?',
+    hint: 'Mi a viszonyítási alap?',
+    fields: [
+      {
+        id: 'answer',
+        label: 'Válassz egyet',
+        options: ['Első', 'Második', 'Harmadik', 'Negyedik'],
+      },
+    ],
+  },
   title: 'Original question 1',
   topic: 'Pressure',
   difficulty: 'Source',
@@ -64,6 +77,16 @@ const subject: Subject = {
     {
       id: 'chapter',
       title: 'Foundations',
+      titleHu: 'Alapok',
+      sectionsHu: [
+        {
+          ...section,
+          title: 'Első oldal',
+          paragraphs: ['Tartalom.'],
+          check: { ...section.check!, prompt: 'Kétszer három?', explanation: 'Az eredmény hat.' },
+        },
+        section,
+      ],
       minutes: 15,
       source: 'lecture.pdf',
       overview: 'Learn',
@@ -80,6 +103,7 @@ let state: ReadingState
 let posted: Attempt[]
 let fail = false
 beforeEach(() => {
+  localStorage.removeItem('aviation.language')
   state = { subjectId: subject.id, version: 0, location: '', pages: {} }
   posted = []
   fail = false
@@ -129,6 +153,7 @@ beforeEach(() => {
               },
             ],
             steps: ['Private worked explanation.'],
+            stepsHu: ['Részletes megoldás.'],
           })),
         }
       }
@@ -248,4 +273,46 @@ it('updates the interactive load-factor diagram from bank angle', async () => {
   const slider = screen.getByRole('slider')
   fireEvent.change(slider, { target: { value: '60' } })
   expect(screen.getByText(/n = 2.00/)).toBeTruthy()
+})
+
+it('keeps unsaved notes and checkpoint input across language changes and remembers the selection', async () => {
+  const u = userEvent.setup()
+  const page = show()
+  await screen.findByRole('heading', { name: 'First learning page' })
+  await u.type(screen.getByLabelText('Two times three?'), '6')
+  await u.click(screen.getByText('Private notes'))
+  await u.type(screen.getByLabelText('Your note for this page'), 'My own note')
+  await u.click(screen.getByRole('button', { name: 'Magyar' }))
+  expect(screen.getByRole('heading', { name: 'Első oldal' })).toBeTruthy()
+  expect((screen.getByLabelText('Jegyzeted ehhez az oldalhoz') as HTMLTextAreaElement).value).toBe(
+    'My own note',
+  )
+  expect((screen.getByLabelText('Kétszer három?') as HTMLInputElement).value).toBe('6')
+  await u.click(screen.getByRole('button', { name: 'Válasz ellenőrzése' }))
+  expect(screen.getByText('Helyes.')).toBeTruthy()
+  page.unmount()
+  show()
+  await screen.findByRole('heading', { name: 'Első oldal' })
+})
+
+it('localizes a mock and graded review while submitting the original answer in either language', async () => {
+  const u = userEvent.setup()
+  show()
+  await screen.findByRole('heading', { name: 'First learning page' })
+  const press = async (name: string) => u.click(screen.getByRole('button', { name }))
+  await press('Magyar')
+  await press('Vizsgafelkészítő')
+  await press('2 kérdéses vizsga indítása')
+  expect(screen.queryByText('Részletes megoldás.')).toBeNull()
+  await u.click(screen.getByRole('radio', { name: 'Első' }))
+  await press('English')
+  expect((screen.getByRole('radio', { name: 'First' }) as HTMLInputElement).checked).toBe(true)
+  await press('Magyar')
+  await press('Teljes feladatsor beadása')
+  await screen.findByRole('heading', { name: 'Kiértékelés · 1/2' })
+  expect(posted[0].submissions[0]).toEqual({ exerciseId: 'q1', answers: { answer: 'First' } })
+  expect(screen.getAllByText('Részletes megoldás.')).toHaveLength(2)
+  expect(screen.queryByText('Private worked explanation.')).toBeNull()
+  await press('English')
+  expect(screen.getAllByText('Private worked explanation.')).toHaveLength(2)
 })

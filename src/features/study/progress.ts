@@ -1,7 +1,8 @@
 // Current responses use ISO UTC createdAt. Legacy JDBC values may be epoch
 // milliseconds or a timezone-less SQL timestamp; never append Z to an offset.
-export function attemptDate(value: string | number | null | undefined) {
-  if (value == null || value === '') return 'Date unavailable'
+export function attemptDate(value: string | number | null | undefined, hu = false) {
+  const unavailable = hu ? 'Nincs dátum' : 'Date unavailable'
+  if (value == null || value === '') return unavailable
   let normalized: string | number = value
   if (typeof value === 'string') {
     normalized = value.trim().replace(' ', 'T')
@@ -12,6 +13,8 @@ export function attemptDate(value: string | number | null | undefined) {
       normalized += 'Z'
   }
   const parsed = new Date(normalized)
-  if (!Number.isFinite(parsed.getTime())) return 'Date unavailable'
-  return parsed.toLocaleString('en-GB', { timeZone: 'Europe/Budapest' }) + ' (Budapest)'
+  if (!Number.isFinite(parsed.getTime())) return unavailable
+  return (
+    parsed.toLocaleString(hu ? 'hu-HU' : 'en-GB', { timeZone: 'Europe/Budapest' }) + ' (Budapest)'
+  )
 }
